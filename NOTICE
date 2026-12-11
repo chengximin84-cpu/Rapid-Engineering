@@ -1,0 +1,7 @@
+lceda-agent
+Copyright 2026 chengximin84-cpu
+
+The desktop shell design is inspired by OpenMausBot
+(https://github.com/milind-soni/OpenMausBot), licensed under the
+Apache License, Version 2.0. No OpenMausBot source code is bundled
+in this revision.

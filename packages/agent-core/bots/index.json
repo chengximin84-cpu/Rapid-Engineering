@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "bots": [
+    { "id": "orchestrator", "name": "总控", "phase": "SPEC", "file": "orchestrator.md" },
+    { "id": "sourcing", "name": "选型与 BOM", "phase": "SOURCED", "file": "sourcing.md" },
+    { "id": "schematic", "name": "原理图", "phase": "SCHEMATIC", "file": "schematic.md" },
+    { "id": "pcb", "name": "PCB 布局布线", "phase": "PCB_LAYOUT", "file": "pcb.md" },
+    { "id": "verify", "name": "校验与修复", "phase": "VERIFY", "file": "verify.md" },
+    { "id": "revision", "name": "增量改版", "phase": "REVISION", "file": "revision.md" }
+  ]
+}

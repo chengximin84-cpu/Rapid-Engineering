@@ -1,0 +1,11 @@
+* text=auto eol=lf
+
+# 嘉立创工程源文件要求 LF，禁止 CRLF
+*.esch2 text eol=lf
+*.epcb2 text eol=lf
+*.eprj3 text eol=lf
+*.epan2 text eol=lf
+
+*.png binary
+*.jpg binary
+*.zip binary

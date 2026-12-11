@@ -1,0 +1,17 @@
+node_modules/
+dist/
+out/
+tmp/
+
+.env
+.env.*
+!.env.example
+
+*.log
+.DS_Store
+Thumbs.db
+
+# 运行产物：DRC 报告、Gerber、BOM、截图等
+artifacts/
+exports/
+runs/
