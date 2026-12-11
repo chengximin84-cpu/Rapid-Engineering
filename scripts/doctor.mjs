@@ -1,6 +1,6 @@
-import { doctor, modeQuery, resolveBin, sessionList } from '../packages/eda-cli/src/index.ts';
+import { doctor, modeQuery, resolveBin, sessionList } from '../packages/eda-cli/src/index.mjs';
 
-function line(label: string, value: string): void {
+function line(label, value) {
   console.log(`${label.padEnd(10)} ${value}`);
 }
 

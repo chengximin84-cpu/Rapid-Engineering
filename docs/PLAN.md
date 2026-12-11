@@ -10,7 +10,7 @@
 | --- | --- |
 | EDA 运行模式 | 半离线（`HALF_OFFLINE`），本地 `.eprj3` 目录作为单一事实源 |
 | 工程文件管理 | 每个工程目录进 git，闸门即 commit，回滚即 checkout |
-| EDA 面板形态 | 侧栏只做"唤起/聚焦 + 实时画面 + 状态"，不做跨进程窗口嵌入 |
+| EDA 面板形态 | 右侧 `WebContentsView` 内嵌在线编辑器（独立登录态），同面板"会话"页签放连接与产物；不嵌入桌面客户端原生窗口 |
 | 首期范围 | CLI 内核 + 单板竖切，GUI 壳后置 |
 | 选型数据 | 立创商城开放平台 API，本地缓存 + 限流 |
 
@@ -20,7 +20,7 @@
 2. **write-gate**：写操作流水线。计划 → 差异预览 → `format validate` → 应用 → DRC 复核 → git 快照；任一步失败回滚到上一个快照。
 3. **agent-core**：六个 Bot 的提示词、工具白名单、输入输出契约与闸门。总控 Bot 持有状态机，其余 Bot 只能通过工具层动工程。
 4. **knowledge（待建）**：模块化参考电路，首版覆盖 Type-C 供电、555 定时、LDO、DC-DC 升压、ESP32-C3 最小系统、TP4056 充电。
-5. **desktop（待建）**：Electron + Vite + TS，参考 OpenMausBot 的 bot/会话抽象；侧栏负责唤起 EDA 与展示产物。
+5. **desktop**：Electron + Vite + React，左侧 Bot 列表、中间对话、右侧内嵌 EDA 编辑器；工具桥经 IPC 调 `lceda-pro`。
 
 ## 状态机
 

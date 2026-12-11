@@ -6,10 +6,13 @@
   "license": "Apache-2.0",
   "type": "module",
   "engines": {
-    "node": ">=22.6"
+    "node": ">=20"
   },
   "scripts": {
-    "doctor": "node --experimental-strip-types scripts/doctor.ts",
-    "test": "node --experimental-strip-types --test packages/eda-cli/src/index.test.ts"
+    "doctor": "node scripts/doctor.mjs",
+    "test": "node --test packages/eda-cli/src/index.test.mjs apps/desktop/electron/agent.test.mjs",
+    "desktop:dev": "npm --prefix apps/desktop run dev",
+    "desktop:build": "npm --prefix apps/desktop run build",
+    "desktop:electron": "npm --prefix apps/desktop run electron"
   }
 }
