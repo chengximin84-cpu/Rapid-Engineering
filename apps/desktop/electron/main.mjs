@@ -251,6 +251,12 @@ function createWindow() {
     backgroundColor: '#ffffff',
     title: 'lceda-agent',
     autoHideMenuBar: true,
+    titleBarStyle: 'hidden',
+    titleBarOverlay: {
+      color: '#f7f5ec',
+      symbolColor: '#4a473c',
+      height: 34,
+    },
     webPreferences: {
       preload: join(__dirname, 'preload.mjs'),
       contextIsolation: true,

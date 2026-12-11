@@ -403,6 +403,13 @@ export default function App() {
       className="app"
       style={{ gridTemplateColumns: `236px minmax(0, 1fr) 6px ${edaWidth}px` }}
     >
+      <div className="titlebar">
+        <span className="tb-logo">极</span>
+        <span className="tb-name">lceda-agent</span>
+        <span className="tb-sep" />
+        <span className="tb-sub">极速工程</span>
+      </div>
+
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-logo">极</div>

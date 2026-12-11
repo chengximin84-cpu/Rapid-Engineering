@@ -95,9 +95,51 @@ pre {
 
 .app {
   display: grid;
-  grid-template-rows: 100vh;
+  grid-template-rows: 34px minmax(0, 1fr);
   height: 100vh;
   overflow: hidden;
+}
+
+.titlebar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  background: var(--sidebar);
+  -webkit-app-region: drag;
+  user-select: none;
+}
+
+.tb-logo {
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  background: linear-gradient(135deg, #2f6fe8, #7aa2ff);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  flex: none;
+}
+
+.tb-name {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: #6f6c61;
+  letter-spacing: 0.02em;
+}
+
+.tb-sep {
+  width: 1px;
+  height: 11px;
+  background: #ddd9cc;
+}
+
+.tb-sub {
+  font-size: 10.5px;
+  color: #a19d91;
 }
 
 /* ---------- sidebar ---------- */
@@ -417,6 +459,7 @@ pre {
   align-items: center;
   gap: 9px;
   padding: 0 16px;
+  background: var(--sidebar);
   border-bottom: 1px solid var(--border-soft);
 }
 
@@ -879,7 +922,7 @@ pre {
   gap: 6px;
   padding: 0 8px 0 6px;
   border-bottom: 1px solid var(--border-soft);
-  background: #fcfbf8;
+  background: var(--sidebar);
 }
 
 .eda-tabs {
