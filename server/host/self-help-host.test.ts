@@ -59,8 +59,6 @@ function fixture(over: Partial<SelfHelpHostDeps> & { features?: AppConfig["featu
     latest: async () => ({ current: "0.1.195", install: "npm", latest: "0.1.195", available: false }),
     guide: () => "---\nname: openmausbot-docs\n---\n# OpenMausBot, documented\n\nRead config.json.\n\n## Where a question goes\n\n| Memory | `memory.md` |",
     owner: (turn) => turn.threadId === "owner-thread",
-    computers: (turn) => { computerTurns.push(turn.threadId); return turn.threadId === "owner-thread" ? [{ name: "Studio Mac", online: true, lent: true }] : []; },
-    places: () => [{ name: "My Cloud", kind: "cloud", seen: Date.parse("2026-12-04T23:00:00Z") }],
     ...over,
   });
   return { host, dataDir, computerTurns };

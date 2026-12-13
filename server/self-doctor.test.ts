@@ -19,8 +19,6 @@ function facts(over: Partial<SelfDoctorFacts> = {}): SelfDoctorFacts {
       { id: "codex", name: "Codex", state: "unavailable", reason: "Not signed in", signedIn: false },
     ],
     latest: async () => ({ latest: "0.1.195", available: false }),
-    computers: () => [{ name: "Studio Mac", online: true, lent: true }],
-    places: () => [],
     disk: () => ({ free: 50 * GB, total: 500 * GB }),
     data: () => data,
     dataAtStart: () => [],
@@ -42,9 +40,8 @@ describe("the doctor in chat", () => {
     expect(selfReportText("0.1.195", report)).toMatch(/^Setup check of OpenMausBot 0\.1\.195\. It only looked: nothing was changed\./);
   });
 
-  it("carries one line for each check, linked computers too when none are linked, and asks for each to be told", async () => {
-    const text = selfReportText("0.1.195", await runSelfDoctor(facts({ engines: () => [{ id: "claude", name: "Claude", state: "available", signedIn: true }], bots: () => [{ id: "kiwi", name: "Kiwi", instanceId: "claude" }], computers: () => [] }), { owner: true }));
-    expect(text).toContain("[ok] Linked computers: No linked computers.");
+  it("carries one line for each check and asks for each to be told", async () => {
+    const text = selfReportText("0.1.195", await runSelfDoctor(facts({ engines: () => [{ id: "claude", name: "Claude", state: "available", signedIn: true }], bots: () => [{ id: "kiwi", name: "Kiwi", instanceId: "claude" }] }), { owner: true }));
     expect(text.split("\n").filter((line) => line.startsWith("["))).toHaveLength(selfChecks().length);
     expect(text).toMatch(/Nothing wrong found\. Tell the person in plain words, one short line for each check above\.$/);
   });
@@ -113,16 +110,12 @@ describe("the doctor in chat", () => {
     expect(report.checks.find((check) => check.id === "version")!.status).toBe("ok");
   });
 
-  it("flags low disk, an offline linked computer and a place not reached lately", async () => {
+  it("flags low disk", async () => {
     const report = await runSelfDoctor(facts({
       disk: () => ({ free: 1 * GB, total: 500 * GB }),
-      computers: () => [{ name: "Studio Mac", online: false, lent: true, lastSeenAt: NOW - 3 * 3_600_000 }],
-      places: () => [{ name: "My Cloud", kind: "cloud", seen: NOW - 30 * 3_600_000 }],
     }), { owner: true });
     const by = (id: string) => report.checks.find((check) => check.id === id)!;
     expect(by("disk").status).toBe("problem");
-    expect(by("computers").lines).toEqual(["Studio Mac: not connected, last seen 3 hours ago."]);
-    expect(by("places").lines).toEqual(["My Cloud (cloud): last reached 30 hours ago."]);
   });
 
   it("keeps going when one check throws, and says that check failed", async () => {

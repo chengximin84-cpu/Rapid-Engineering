@@ -87,7 +87,7 @@ async function installation(from?: string) {
   const { DATA_DIR } = await import("./config.ts");
   const { OrgLibrary, parseOrgLibraryCatalog } = await import("./org-library.ts");
   const parts = await import("./package-parts.ts");
-  const presetStore = (await import("./presets.ts")).createPresetStore(join(DATA_DIR, "org-library", "presets.json"));
+  const presetStore = (await import("./presets.ts")).createPresetStore(join(DATA_DIR, "org-library", "presets.json"), { builtins: [] });
   const store = new Store(() => ({ instanceId: "claude", model: "default-model" }));
   const routines = new RoutineManager({
     file: join(DATA_DIR, "routines.json"),

@@ -280,6 +280,8 @@ export function verificationServerEnvironment(parentEnv: NodeJS.ProcessEnv, data
   }
   // The UI checks drive this fixture from a real browser, as `pnpm dev` does; OMB_DEV_TRUST_LOCAL_BROWSER=0 tests the sign-in.
   if (parentEnv.OMB_DEV_TRUST_LOCAL_BROWSER !== "0") childEnv.OMB_DEV_TRUST_LOCAL_BROWSER = "1";
+  // Keep generic verification fixtures at a single starter bot unless a test asks for the hardware starter team.
+  childEnv.OMB_SKIP_HARDWARE_STARTERS = parentEnv.OMB_SKIP_HARDWARE_STARTERS ?? "1";
   // Desktop mode: the owner capability the app would hand the server.
   if (parentEnv.OMB_TEST_DESKTOP_OWNER_TOKEN) {
     childEnv.OMB_TEST_DESKTOP_OWNER_TOKEN = parentEnv.OMB_TEST_DESKTOP_OWNER_TOKEN;
@@ -471,30 +473,32 @@ export async function launchVerificationServer(
   }
 
   // Pinned: the random starter name shares a pool with names e2e suites plan.
-  try {
-    // First-run filesystem work can exceed a second on Windows.
-    const timeout = AbortSignal.timeout(Math.max(1, deadline - Date.now()));
-    const list = await fetch(`${url}/api/bots`, {
-      headers: { origin: url },
-      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-    });
-    const body = list.ok ? await list.json() as { bots?: Array<{ id: string }> } : null;
-    const seeded = body?.bots;
-    if (!Array.isArray(seeded) || seeded.length !== 1) {
-      throw new Error(`verification fixture did not seed exactly one starter bot; see ${logPath}`);
+  if (childEnv.OMB_SKIP_HARDWARE_STARTERS === "1") {
+    try {
+      // First-run filesystem work can exceed a second on Windows.
+      const timeout = AbortSignal.timeout(Math.max(1, deadline - Date.now()));
+      const list = await fetch(`${url}/api/bots`, {
+        headers: { origin: url },
+        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      });
+      const body = list.ok ? await list.json() as { bots?: Array<{ id: string }> } : null;
+      const seeded = body?.bots;
+      if (!Array.isArray(seeded) || seeded.length !== 1) {
+        throw new Error(`verification fixture did not seed exactly one starter bot; see ${logPath}`);
+      }
+      const renameTimeout = AbortSignal.timeout(Math.max(1, deadline - Date.now()));
+      const rename = await fetch(`${url}/api/bots/${seeded[0].id}/profile`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json", origin: url },
+        body: JSON.stringify({ name: FIXTURE_STARTER_BOT_NAME }),
+        signal: signal ? AbortSignal.any([signal, renameTimeout]) : renameTimeout,
+      });
+      if (!rename.ok) throw new Error(`verification starter rename failed (${rename.status}); see ${logPath}`);
+    } catch (error) {
+      await waitForExit(child, { signal: "SIGTERM" });
+      await removeTempDir(dataDir);
+      throw error;
     }
-    const renameTimeout = AbortSignal.timeout(Math.max(1, deadline - Date.now()));
-    const rename = await fetch(`${url}/api/bots/${seeded[0].id}/profile`, {
-      method: "PATCH",
-      headers: { "content-type": "application/json", origin: url },
-      body: JSON.stringify({ name: FIXTURE_STARTER_BOT_NAME }),
-      signal: signal ? AbortSignal.any([signal, renameTimeout]) : renameTimeout,
-    });
-    if (!rename.ok) throw new Error(`verification starter rename failed (${rename.status}); see ${logPath}`);
-  } catch (error) {
-    await waitForExit(child, { signal: "SIGTERM" });
-    await removeTempDir(dataDir);
-    throw error;
   }
 
   let closed = false;

@@ -47,7 +47,6 @@ const ENTRY_POINTS = [
   "index.ts",
   "message-search.worker.ts",
   "text-changes.worker.ts",
-  "lending-memory.worker.ts",
   // the `openmausbot` command
   "openmausbot.ts",
   "pair-cli.ts",
@@ -58,8 +57,6 @@ const ENTRY_POINTS = [
   "doctor-quick-check.worker.ts",
   // one run of a routine's script, in a thread of its own (routine-script.ts)
   "routine-script.worker.ts",
-  // a Cloud server's backup runs it in the home before it packs the volume (cloud-backup-stage.ts)
-  "cloud-backup-db-snapshot.ts",
   // the container image's entry point
   "server-launcher.ts",
   // Imported directly by the packaged smoke probes.
@@ -69,10 +66,7 @@ const ENTRY_POINTS = [
   // the hook helper Claude Code runs at PostToolUse/PreCompact/SessionStart/Stop
   "hooks/omb-hook.ts",
   "container-mcp.ts",
-  "vps-container-mcp.ts",
-  "connector-proxy.ts",
   "mcp-gate.ts",
-  "mcp-remote-proxy.ts",
   "harness-mcp-proxy.ts",
   "drivers/agents-proxy.ts",
   "drivers/dweb-proxy.ts",
@@ -88,8 +82,6 @@ const ENTRY_POINTS = [
 // executed inside isolated sandboxes (box-bridge/box-probe), or run as root
 // with file-level trust checks (cloud-home-start).
 const STANDALONE_ENTRIES = [
-  // the OMB Cloud Pro home image's entry point
-  "cloud-home-start.ts",
   // the bot box (server/bot-box): the in-box bridge and the probe run inside a box
   "bot-box/box-bridge.ts",
   "bot-box/box-probe.ts",
@@ -146,47 +138,6 @@ await build({
   plugins: [serverLocalePlugin],
 });
 
-// `openmausbot serve --tunnel` spawns the connector guardian as its own
-// process, so it must exist as a file beside the server.
-await build({
-  entryPoints: [join(root, "electron", "managed-companion-guardian-main.mjs")],
-  bundle: true,
-  platform: "node",
-  target: "node20",
-  format: "esm",
-  outfile: join(outdir, "tunnel-guardian.js"),
-  ...MINIFY_OPTIONS,
-  allowOverwrite: true,
-  logLevel: "info",
-});
-
-// A Team Cloud serves this to the team's IT, who run it inside their own
-// network (server/network-connector-script.ts): one file, nothing to install.
-await build({
-  entryPoints: [join(root, "scripts", "network-connector.mjs")],
-  bundle: true,
-  platform: "node",
-  target: "node22",
-  format: "esm",
-  outfile: join(outdir, "network-connector.js"),
-  allowOverwrite: true,
-  logLevel: "info",
-});
-
-// Runs itself when executed directly, so it must never be inlined into another
-// entry.
-await build({
-  entryPoints: [join(root, "scripts", "prepare-cloudflared.mjs")],
-  bundle: true,
-  platform: "node",
-  target: "node20",
-  format: "esm",
-  outfile: join(outdir, "prepare-cloudflared.js"),
-  ...MINIFY_OPTIONS,
-  allowOverwrite: true,
-  logLevel: "info",
-});
-
 // The enterprise layer (enterprise/LICENSE; delete the folder for pure OSS).
 // Shipped bundled to dist-server/enterprise/server/index.js, where the server
 // finds it; its own license travels with it.
@@ -222,6 +173,12 @@ cpSync(join(server, "local-apps", "starters"), join(outdir, "local-apps", "start
 
 // The docs pages app_settings about answers from (server/self-help.ts), read from docs/ beside the bundle.
 shipAboutDocs(readFileSync(join(root, "skills", "openmausbot-docs", "SKILL.md"), "utf8"), join(root, "docs"), join(outdir, "docs"));
+
+// The lceda-pro MCP server the seeded roster starts (server/jlc/bootstrap.ts),
+// resolved from packages/ beside the bundle. Copied rather than bundled: it
+// runs as its own process. The agent briefs ride along in jlc/agents.
+cpSync(join(root, "packages", "lceda-mcp"), join(outdir, "packages", "lceda-mcp"), { recursive: true });
+cpSync(join(server, "jlc", "agents"), join(outdir, "jlc", "agents"), { recursive: true });
 
 // Pi loads this through its own jiti and supplies TypeBox. Inline our local
 // policy module so the extension also works without the source checkout;

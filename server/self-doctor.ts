@@ -33,20 +33,6 @@ export interface SelfBot {
   runsOn?: string;
 }
 
-export interface SelfComputer {
-  name: string;
-  online: boolean;
-  lent: boolean;
-  lastSeenAt?: number;
-}
-
-export interface SelfPlace {
-  name: string;
-  kind: string;
-  seen?: number;
-  away?: boolean;
-}
-
 export interface SelfDoctorFacts {
   version: string;
   now(): number;
@@ -54,10 +40,6 @@ export interface SelfDoctorFacts {
   engines(): SelfEngine[];
   /** The newest release this install would update to; null when it updates itself or the check could not be made. */
   latest(): Promise<{ latest?: string; available: boolean; command?: string } | null>;
-  /** The computers this turn's person lent, already narrowed to that person. */
-  computers(): SelfComputer[];
-  /** The person's other places, as their app last listed them. */
-  places(): SelfPlace[];
   disk(): { free: number; total: number } | null;
   /** The data doctor's own checks, looking only. */
   data(): DoctorReport;
@@ -87,7 +69,6 @@ export interface SelfCheck {
 const GB = 1024 ** 3;
 export const LOW_DISK_BYTES = 2 * GB;
 export const LOW_DISK_SHARE = 0.05;
-const STALE_PLACE_MS = 6 * 60 * 60_000;
 const REASON_MAX = 200;
 
 /** A reason as an engine gave it, cut short, with anything shaped like a key or token taken out. */
@@ -99,11 +80,6 @@ export function plainReason(reason: string): string {
     .trim()
     .slice(0, REASON_MAX);
 }
-
-const ago = (ms: number) => {
-  const hours = Math.round(ms / 3_600_000);
-  return hours < 1 ? "less than an hour ago" : hours < 48 ? `${hours} hour${hours === 1 ? "" : "s"} ago` : `${Math.round(hours / 24)} days ago`;
-};
 
 /** `owner`: an engine's own reason can carry this machine's paths (its program's location), so only the owner hears it. */
 /** Ready as Settings' provider card counts it: running, and not signed out. */
@@ -157,42 +133,7 @@ const versionCheck: SelfCheck = {
     return {
       status: "problem",
       lines: [`This is OpenMausBot ${facts.version}; ${found.latest} is out.`],
-      instruction: found.command ? `Update with \`${found.command}\`, or from ${placePath("page:app")}.` : `Update from ${placePath("page:app")}.`,
-    };
-  },
-};
-
-const computersCheck: SelfCheck = {
-  id: "computers", title: "Linked computers", scope: "own",
-  look(facts) {
-    const computers = facts.computers().filter((computer) => computer.lent);
-    if (!computers.length) return { status: "ok", lines: ["No linked computers."] };
-    const now = facts.now();
-    const offline = computers.filter((computer) => !computer.online);
-    return {
-      status: offline.length ? "problem" : "ok",
-      lines: computers.map((computer) => computer.online
-        ? `${computer.name}: connected.`
-        : `${computer.name}: not connected${computer.lastSeenAt ? `, last seen ${ago(now - computer.lastSeenAt)}` : ""}.`),
-      ...(offline.length ? { instruction: `Open OpenMausBot on that computer and check it is awake and online; ${placePath("page:devices")} shows its link.` } : {}),
-    };
-  },
-};
-
-const placesCheck: SelfCheck = {
-  id: "places", title: "Other places", scope: "server",
-  look(facts) {
-    const places = facts.places();
-    if (!places.length) return { status: "ok", lines: ["The app has listed no other place of this person's."] };
-    const now = facts.now();
-    const stale = (place: SelfPlace) => place.away === true || place.seen === undefined || now - place.seen > STALE_PLACE_MS;
-    return {
-      status: places.some(stale) ? "problem" : "ok",
-      lines: places.map((place) => place.away
-        ? `${place.name} (${place.kind}): the app no longer lists it.`
-        : place.seen === undefined ? `${place.name} (${place.kind}): the app could not read it yet.`
-          : `${place.name} (${place.kind}): last reached ${ago(now - place.seen)}.`),
-      ...(places.some(stale) ? { instruction: `Open the desktop app: it reaches each place again, and ${placePath("page:devices")} shows any that needs signing in again.` } : {}),
+      instruction: found.command ? `Update with \`${found.command}\`, or from Settings.` : "Update from Settings.",
     };
   },
 };
@@ -246,7 +187,7 @@ const settingsCheck: SelfCheck = {
 
 /** In the order they are said. A feature adds its health here as one more check. */
 export function selfChecks(): SelfCheck[] {
-  return [enginesCheck, versionCheck, computersCheck, placesCheck, diskCheck, dataCheck, settingsCheck];
+  return [enginesCheck, versionCheck, diskCheck, dataCheck, settingsCheck];
 }
 
 export type SelfReport = { checks: Array<{ id: string; title: string; status: "ok" | "problem" | "failed"; lines: string[]; instruction?: string }>; skipped: string[] };

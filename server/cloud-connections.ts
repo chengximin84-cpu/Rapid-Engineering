@@ -3,12 +3,11 @@
 // never a secret; the secrets reach the desktop's main process only over its private port (login-handoff.ts), which
 // sends them only to the person's own Cloud. A sign-in that refreshes itself (an MCP server's own account) moves: once
 // My Cloud has it, this computer forgets its copy, so the two never spend one refresh token.
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { existsSync } from "node:fs";
 import { basename, isAbsolute, join } from "node:path";
 
 import { canonicalJson } from "../shared/package-format.ts";
-import { fingerprint } from "./cloud-send-verify.ts";
 import { isPersonalKey } from "./composio-project.ts";
 import type { ComposioIdentity } from "./composio-share.ts";
 import type { AppConfig } from "./config.ts";
@@ -16,6 +15,8 @@ import type { EmailAccount } from "./email/store.ts";
 import type { McpOAuthRecord } from "./mcp-oauth-store.ts";
 import type { McpAuthState } from "./mcp-oauth.ts";
 import { isRemoteMcpServer, parseStoredMcpServer, type StoredMcpServer } from "./mcp-registry.ts";
+
+const fingerprint = (nonce: string, value: unknown): string => createHmac("sha256", nonce).update(canonicalJson(value)).digest("hex");
 
 export type ConnectionKind = "mcp" | "key" | "composio" | "email";
 

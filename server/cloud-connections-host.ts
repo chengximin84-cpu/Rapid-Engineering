@@ -4,16 +4,15 @@
 import { hostname } from "node:os";
 import { join } from "node:path";
 
-import { answerConnection, connectionFingerprints, launchersOnPath, listConnections, releaseConnection, signInDigest } from "./cloud-connections.ts";
+import { connectionFingerprints, launchersOnPath, listConnections, signInDigest } from "./cloud-connections.ts";
 import { createConnectionPrompt, type ConnectionPromptAppFor, type ConnectionPromptBot } from "./cloud-connections-prompt.ts";
 import { createStayedNotices, type StayedNoticesDeps } from "./cloud-connections-stayed.ts";
 import { movedFrom } from "./cloud-send-arrived.ts";
 import * as composio from "./composio.ts";
 import { brokerAccess } from "./composio-broker-access.ts";
-import { adoptComposioShare, adoptOwnComposio, composioIdentity, composioShareCode } from "./composio-share.ts";
+import { adoptComposioShare, adoptOwnComposio, composioIdentity } from "./composio-share.ts";
 import type { AppConfig } from "./config.ts";
 import type { EmailAccount } from "./email/store.ts";
-import type { ConnectionHandoffAnswer, ConnectionHandoffWhat } from "./login-handoff.ts";
 import type { McpOAuthManager } from "./mcp-oauth.ts";
 import type { RequestAuth } from "./request-auth.ts";
 import { isRemoteMcpServer, parseStoredMcpServer, type McpRunsOn } from "./mcp-registry.ts";
@@ -86,20 +85,6 @@ export function createCloudConnectionsHost(deps: CloudConnectionsHostDeps) {
       ...(deps.email ? { adoptEmail: deps.email.adopt } : {}),
       holdKeys: (engines) => deps.heldKeys?.hold(engines) ?? false,
     }),
-
-    /** The private port's ask: one connection's secrets, a code for the person's Cloud to act as this computer's
-     * connected-apps account, or letting go of a sign-in that moved. */
-    async handoff(what: ConnectionHandoffWhat): Promise<ConnectionHandoffAnswer> {
-      if (what.kind === "composio-share") {
-        try { return { ok: true, share: { code: await composioShareCode(what.for) } }; }
-        catch (error) { return { ok: false, error: error instanceof Error && error.message ? error.message.slice(0, 300) : "Connected apps could not be shared." }; }
-      }
-      if (what.kind === "connection-fingerprints") return { ok: true, secrets: connectionFingerprints(what.nonce, sources()) };
-      if (what.kind === "connection-release") {
-        return releaseConnection(what.id, what.digest, { ...sources(), forgetSignIn: (name) => deps.mcpOAuth.forget(name) });
-      }
-      return answerConnection(what.id, sources());
-    },
 
     prompt: (bot: ConnectionPromptBot, lent?: ReadonlyMap<string, string>, appFor?: ConnectionPromptAppFor): string => prompt?.(bot, lent, appFor) ?? "",
     /** What stayed on the person's computer: said when the move ends, and in the first conversation with each bot. */

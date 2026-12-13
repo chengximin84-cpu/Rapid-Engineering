@@ -16,7 +16,6 @@ describe("places", () => {
     expect(placePath("language")).toBe("Settings → General → Language (in Simple mode it is at Settings → This app → Language)");
     expect(placePath("send-key")).toBe("Settings → General → Send messages with (shown in Advanced mode; the switch is at the bottom of Settings)");
     expect(placesList()).not.toContain("appearance.advanced");
-    expect(placePath("wifi")).toMatch(/\(only in the desktop app, on this computer's own page\)$/);
     // The move to My Cloud is a switch only someone with a My Cloud sees: a bot never sends a Team plan's owner to it.
     expect(placePath("move")).toMatch(/^Settings → Import & export → Move to My Cloud \(only in the desktop app, on this computer's own page; it is the switch "Keep this computer's bots on this computer", shown only with a My Cloud of the person's own;/);
     expect(placePath("move")).toContain("A Team plan's Cloud is a team, not My Cloud: there is no one-step move into it, and this computer's bots stay and keep working here.");

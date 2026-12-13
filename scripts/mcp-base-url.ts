@@ -1,6 +1,18 @@
-import { allowedServerOrigin, EXAMPLE_ADDRESS } from "../electron/server-address.mjs";
 import { defaultDataDir } from "../server/data-dir.ts";
 import { readListenUrl } from "../server/listen-url.ts";
+import { isPrivateHost } from "../shared/private-host.ts";
+
+const EXAMPLE_ADDRESS = "http://192.168.1.20:8799";
+
+function allowedServerOrigin(origin: string): boolean {
+  try {
+    const url = new URL(origin);
+    if (url.username || url.password) return false;
+    return url.protocol === "https:" || (url.protocol === "http:" && isPrivateHost(url.hostname));
+  } catch {
+    return false;
+  }
+}
 
 /** A server's base URL: https anywhere, http only on loopback or a private network (LAN, Tailscale). */
 export function validateBaseUrl(url: string): string {

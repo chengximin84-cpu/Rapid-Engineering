@@ -129,7 +129,6 @@ export function rehomeThemeCss(css: string, fromId: string, toId: string): strin
 export const THEME_HOOKS = [
   { selector: '[data-look="app"]', what: "the whole window, behind everything" },
   { selector: '[data-look="window"]', what: "the desktop app's rounded card holding the chat, beside the sidebar (not in the web app)" },
-  { selector: '[data-look="rail"]', what: "the rail of places down the side (desktop app)" },
   { selector: '[data-look="sidebar"]', what: "the sidebar" },
   { selector: '[data-look="sidebar-bot"]', what: "a bot's row in the sidebar" },
   { selector: '[data-look="sidebar-thread"]', what: "a conversation's row in the sidebar" },
@@ -146,7 +145,6 @@ export const THEME_HOOKS = [
   { selector: '[data-look="composer"]', what: "the message box" },
   { selector: '[data-look="ask-card"]', what: "a question card a bot asks you" },
   { selector: '[data-look="approval-card"]', what: "a card asking you to allow something" },
-  { selector: '[data-look="inbox"]', what: "the inbox panel" },
   { selector: '[data-look="settings"]', what: "the Settings page" },
   { selector: '[data-look="dialog"]', what: "a dialog box" },
   { selector: '[data-look="menu"]', what: "a menu" },

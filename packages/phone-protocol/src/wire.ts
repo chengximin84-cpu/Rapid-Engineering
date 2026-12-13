@@ -226,7 +226,7 @@ export interface InstalledPackageMetadata {
   release: string;
   requiredApps: Array<{ slug: string; label: string; reason: string; optional?: boolean }>;
   /** Absent means "file". */
-  source?: "file" | "org";
+  source?: "builtin" | "file" | "org";
   /** file: a random id per import; org: derived from the organization and package. */
   installId?: string;
   /** This bot's key in the package, so a re-export keeps its identity. */
@@ -957,7 +957,7 @@ export type ServerFrame =
   | { kind: "app-trigger.service"; service: AppTriggerService }
   | { kind: "runtime"; event: RuntimeEvent }
   /** An MCP server was added, changed or removed: a list of them is stale. `cli-login`: a terminal sign-in waits or was answered (admins only); `extension-login`: a MausBot sign-in does. */
-  | { kind: "mcp.changed" } | { kind: "cli-login" } | { kind: "extension-login" }
+  | { kind: "mcp.changed" } | { kind: "cli-login" } | { kind: "extension-login" } | { kind: "acceptance-cases" }
   /** `surface` names what the frame shows: the bot's desktop (`computer`) or its built-in browser. */
   | { kind: "screen"; botId: string; threadId: string; png: string; mime?: string; surface?: "browser" | "computer" }
   /** A bot's computer is being set up or woken for a turn; the chat shows

@@ -39,6 +39,7 @@ export const SKIN_IDS = [
   "dusk",
   "daylight",
   "meadow",
+  "jlc",
   "pop",
   "halloween",
   "diwali",

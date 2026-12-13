@@ -2,13 +2,63 @@
 import { closeSync, existsSync, fchmodSync, fstatSync, lstatSync, openSync, writeSync } from "node:fs";
 import { isatty } from "node:tty";
 
-import { parseServerInput } from "../../electron/server-address.mjs";
 import { cliCommand } from "../cli-invocation.ts";
+import { isPrivateHost } from "../../shared/private-host.ts";
 import { EXIT, flag, HeadlessError, usageError } from "./args.ts";
 import { namedServer } from "./client.ts";
 import type { VerbContext, VerbOutcome } from "./context.ts";
 
 type Rec = Record<string, any>;
+type ServerInput = { ok: true; candidates: string[]; code: string | null; credential: string | null } | { ok: false; problem: string; host?: string };
+
+const PAIRING_CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+const PAIRING_CREDENTIAL = /^omb_pair_[A-Za-z0-9_-]{43}$/;
+const normalizePairingCode = (input: string): string => input.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/0/g, "O").replace(/1/g, "I");
+
+function readPairingCode(raw: string): { kind: "empty" } | { kind: "code"; code: string } | { kind: "credential"; credential: string } | { kind: "wrong"; problem: string } {
+  const value = raw.trim();
+  if (!value) return { kind: "empty" };
+  if (value.startsWith("omb_sess_")) return { kind: "wrong", problem: "scriptKey" };
+  if (value.startsWith("omb_pair_")) return PAIRING_CREDENTIAL.test(value) ? { kind: "credential", credential: value } : { kind: "wrong", problem: "notACode" };
+  const digits = value.replace(/[\s-]/g, "");
+  if (/^\d{8}$/.test(digits)) return { kind: "wrong", problem: "emailCode" };
+  if (/^\d{6}$/.test(digits)) return { kind: "wrong", problem: "oldCode" };
+  const code = normalizePairingCode(value);
+  if (code.length !== 12 || [...code].some((symbol) => !PAIRING_CODE_ALPHABET.includes(symbol))) return { kind: "wrong", problem: "notACode" };
+  return { kind: "code", code: code.match(/.{1,4}/g)!.join("-") };
+}
+
+function parseServerInput(addressInput: string, codeInput = ""): ServerInput {
+  let text = addressInput.trim();
+  if (!text) return { ok: false, problem: "empty" };
+  const asCode = readPairingCode(text);
+  if (asCode.kind === "code") return { ok: false, problem: "codeOnly" };
+  if (asCode.kind === "wrong" && asCode.problem !== "notACode") return { ok: false, problem: asCode.problem };
+  if (/[\s\\]/.test(text)) return { ok: false, problem: "notAnAddress" };
+  let secret: string | null = null;
+  if (/^openmausbot:/i.test(text)) {
+    try {
+      const link = new URL(text);
+      const address = link.searchParams.get("address") ?? "";
+      if (!/^https?:\/\//i.test(address)) return { ok: false, problem: "phoneLink" };
+      text = address;
+      secret = link.searchParams.get("code") ?? link.searchParams.get("token");
+    } catch { return { ok: false, problem: "phoneLink" }; }
+  }
+  const schemed = /^[a-z][a-z0-9+.-]*:\/\//i.test(text);
+  let url: URL;
+  try { url = new URL(schemed ? text : `https://${text}`); } catch { return { ok: false, problem: "notAnAddress" }; }
+  if (!(["https:", "http:"] as string[]).includes(url.protocol) || url.username || url.password || !url.hostname || !["/", "", "/pair", "/pair/"].includes(url.pathname)) return { ok: false, problem: "notAnAddress" };
+  const fromHash = /(?:^|[#&])code=([^&]*)/.exec(url.hash)?.[1];
+  let carried: string | null = secret ?? url.searchParams.get("code");
+  if (secret === null && fromHash !== undefined) { try { carried = decodeURIComponent(fromHash); } catch { return { ok: false, problem: "notACode" }; } }
+  const read = readPairingCode(codeInput.trim() || carried || "");
+  if (read.kind === "wrong") return { ok: false, problem: read.problem };
+  const privateHost = isPrivateHost(url.hostname);
+  if (url.protocol === "http:" && schemed && !privateHost) return { ok: false, problem: "publicHttp", host: url.host };
+  const candidates = schemed ? [url.origin] : privateHost ? [`https://${url.host}`, `http://${url.host}`] : [`https://${url.host}`];
+  return { ok: true, candidates, code: read.kind === "code" ? read.code : null, credential: read.kind === "credential" ? read.credential : null };
+}
 
 /** The command that makes a pairing code on a server, whichever way that server was installed. */
 const PAIR_ON_SERVER = "npx openmausbot pair (Docker: docker compose exec omb openmausbot pair)";
