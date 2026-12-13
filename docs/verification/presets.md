@@ -175,3 +175,58 @@ file (the HTTP file-write check fails).
 
 Not production qualification: no real organization, Admin upload or
 organization library was involved.
+
+## Built-in hardware engineering presets (`极速工程 · 硬件工程`)
+
+### Automated verification
+
+Run all unit, route, HTTP end-to-end, and renderer preset tests against
+disposable fixtures (never against the user's live `~/.openmausbot`):
+
+```sh
+corepack pnpm exec vitest run server/presets.test.ts server/routes/bot-presets.test.ts server/presets.e2e.test.ts src/lib/bot-presets.test.ts src/lib/create-configured-bot.test.ts
+```
+
+What these checks verify:
+
+- **Units (`server/presets.test.ts`, `server/routes/bot-presets.test.ts`)**:
+  - `GET /api/bot-presets` ships all 6 Chinese hardware presets (`builtin-hw-requirements`
+    through `builtin-hw-verification`) under `packageName: "极速工程 · 硬件工程"` in
+    canonical pipeline order;
+  - every built-in preset resolves through `parsePackageDocument` allowlist
+    validation, mentions `.eprj3` delivery plus 职责边界 / 输入 / 标准输出物 /
+    上下游交接条件, and carries a Chinese `MEMORY.md` starter checklist;
+  - `listBotPresets` orders `org` → `builtin` → `file`;
+  - `DELETE /api/bot-presets/builtin-hw-*` returns `409` (`BUILTIN_PRESET_REMOVE_MESSAGE`);
+  - `applyPresetToBot` writes starter `MEMORY.md`, stamps `installedPackage.source = "builtin"`,
+    and leaves existing user bots untouched;
+  - `seedHardwareStarterBots` seeds all 6 hardware engineering bots once on a
+    fresh install in 1→6 sidebar order, records `hardware-starter-bots.json` so
+    user deletions/renames persist across restarts, and leaves existing
+    installations (`freshInstall: false`) completely untouched.
+- **HTTP round trip (`server/presets.e2e.test.ts`)**:
+  - Launches an isolated fixture server via `launchVerificationServer`, verifies
+    `GET /api/bots` already contains all 6 seeded hardware engineering bots with
+    `installedPackage.source === "builtin"` and starter `MEMORY.md`, verifies
+    `GET /api/bot-presets` returns the 6 built-in presets out of the box,
+    confirms `DELETE /api/bot-presets/builtin-hw-requirements` answers `409`,
+    creates a bot from `preset: "builtin-hw-requirements"`, checks its
+    `MEMORY.md` and `installedPackage.source === "builtin"`, and confirms a
+    pre-existing bot in the same store is untouched.
+- **Renderer (`src/lib/bot-presets.test.ts`)**:
+  - `presetGroups` groups `"builtin"` presets under their `packageName`
+    (`极速工程 · 硬件工程`) between organization and imported presets;
+  - `presetDraftPatch` fills only name, title, description, soul, and look,
+    never model, computer, approval level, or connected apps.
+
+### Manual UI check (isolated `OMB_DATA_DIR`)
+
+1. Start the backend against a clean temporary `OMB_DATA_DIR` and open the
+   frontend in Chinese.
+2. Open **新建机器人** (with review / Templates) and open the **初始角色** dropdown.
+3. Confirm the **极速工程 · 硬件工程** group lists all 6 Chinese roles
+   (需求澄清工程师 / 器件选型工程师 / 原理图设计工程师 / PCB 布局布线工程师 /
+   BOM 与采购工程师 / 硬件验证与验收工程师) with no remove button.
+4. Select any role, confirm the Chinese title, description, and `.eprj3`-aligned
+   standing instructions prefill without altering model/approval settings, and
+   confirm creating a bot does not touch any existing bots.

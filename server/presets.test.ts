@@ -36,7 +36,7 @@ async function installation() {
     startTurn: async () => {},
   });
   const presetFile = join(home, "presets.json");
-  const presetStore = presets.createPresetStore(presetFile);
+  const presetStore = presets.createPresetStore(presetFile, { builtins: [] });
   const mcp = { servers: {} as Record<string, unknown> };
   const deps = {
     store,
@@ -337,5 +337,129 @@ describe("sharing my New bot defaults as a preset", () => {
     expect(app.presets.readPublishedLibrary(file)).toEqual({ packageId: "support-agent", lastRelease: "1.0.4" });
     writeFileSync(file, "{");
     expect(app.presets.readPublishedLibrary(file)).toBeNull();
+  });
+});
+
+describe("built-in hardware engineering presets", () => {
+  it("ships six Chinese hardware engineering roles aligned to .eprj3 delivery, ordered between org and file presets, and never deletes or overwrites user bots", async () => {
+    const app = await installation();
+    const defaultStore = app.presets.createPresetStore(join(home, "default-presets.json"));
+    const listed = app.presets.listBotPresets(defaultStore, new Map());
+    expect(listed.map((preset) => preset.key)).toEqual([
+      "hw-requirements",
+      "hw-components",
+      "hw-schematic",
+      "hw-pcb",
+      "hw-bom",
+      "hw-verification",
+    ]);
+    for (const preset of listed) {
+      expect(preset.source).toBe("builtin");
+      expect(preset.packageName).toBe("极速工程 · 硬件工程");
+      expect(preset.skillsEnabled).toBe(false);
+      expect(preset.notes).toEqual(["MEMORY.md"]);
+      expect(preset.bot.soul).toContain(".eprj3");
+      expect(preset.bot.soul).toContain("职责边界");
+      expect(preset.bot.soul).toContain("输入");
+      expect(preset.bot.soul).toContain("标准输出物");
+      expect(preset.bot.soul).toContain("上下游交接条件");
+      expect(defaultStore.resolve(preset.id)).not.toBeNull();
+      expect(defaultStore.removeFilePreset(preset.id)).toBe("builtin");
+    }
+
+    // Ordering: org -> builtin -> file
+    defaultStore.register(app.parsePackageDocument(fixture("library-only.v2.json")), { source: "file", installId: "f1" });
+    const org = app.org("hw-org");
+    defaultStore.register(app.orgDocument("library-only.v2.json"), { source: "org", installId: org.installId, org });
+    const sources = app.presets.listBotPresets(defaultStore, new Map()).map((preset) => preset.source);
+    expect(sources).toEqual(["org", "builtin", "builtin", "builtin", "builtin", "builtin", "builtin", "file"]);
+
+    // Applying a built-in preset stamps the new bot and writes starter MEMORY.md without touching pre-existing bots
+    const existing = app.store.createBot({ name: "已有机器人", modelSelection: { instanceId: "claude", model: "default-model" } });
+    const created = app.store.createBot({ name: "需求澄清工程师", modelSelection: { instanceId: "claude", model: "default-model" } });
+    const resolved = defaultStore.resolve("builtin-hw-requirements")!;
+    expect(app.presets.applyPresetToBot(created.id, resolved, app.applyDeps)).toEqual({ skills: [], notes: 1 });
+    expect(app.store.bot(created.id)?.installedPackage).toMatchObject({
+      id: "rapid-engineering-hardware",
+      source: "builtin",
+      presetKey: "hw-requirements",
+    });
+    expect(app.workspace.readMemoryFile(created.id).text).toContain(".eprj3");
+    expect(app.store.bot(existing.id)?.name).toBe("已有机器人");
+    expect(app.store.bot(existing.id)?.installedPackage).toBeUndefined();
+  });
+
+  it("upgrades the default Chief of Staff bot into 需求澄清工程师 and seeds the 5 downstream engineers once (6 total), respects deletions, and never touches existing user bots", async () => {
+    const app = await installation();
+    const { ensureDefaultBot } = await import("./default-bot.ts");
+    const { seedHardwareStarterBots } = await import("./hardware-presets.ts");
+    const defaultStore = app.presets.createPresetStore(join(home, "default-presets.json"));
+
+    const chief = ensureDefaultBot(app.store, { dataDir: home })!;
+    expect(chief.chiefOfStaff).toBe(true);
+    const seeded = seedHardwareStarterBots(app.store, defaultStore, {
+      dataDir: home,
+      freshInstall: true,
+      applyDeps: app.applyDeps,
+    });
+    expect(seeded.map((bot) => bot.name)).toEqual([
+      "需求澄清工程师",
+      "器件选型工程师",
+      "原理图设计工程师",
+      "PCB 布局布线工程师",
+      "BOM 与采购工程师",
+      "硬件验证与验收工程师",
+    ]);
+    // Total bots is exactly 6 (no duplicate 需求澄清工程师); the Chief of Staff itself became 需求澄清工程师.
+    expect(app.store.bots).toHaveLength(6);
+    expect(app.store.bot(chief.id)).toMatchObject({
+      name: "需求澄清工程师",
+      chiefOfStaff: true,
+      defaultBot: {},
+      color: "blue",
+    });
+    expect(app.store.bots.filter((bot) => !bot.defaultBot).map((bot) => bot.name)).toEqual([
+      "器件选型工程师",
+      "原理图设计工程师",
+      "PCB 布局布线工程师",
+      "BOM 与采购工程师",
+      "硬件验证与验收工程师",
+    ]);
+    for (const bot of seeded) {
+      expect(app.workspace.readMemoryFile(bot.id).text).toContain("检查清单");
+      expect(app.store.bot(bot.id)?.installedPackage?.source).toBe("builtin");
+    }
+    expect(app.store.bot(chief.id)?.soul).toContain("/api/acceptance-cases");
+    expect(app.store.bot(chief.id)?.soul).toContain("验收案例");
+
+    // Deleting or renaming a seeded bot stays permanent across restarts
+    app.store.deleteBot(seeded[4]!.id);
+    app.store.patchBot(seeded[1]!.id, { name: "我的选型助手" });
+    expect(seedHardwareStarterBots(app.store, defaultStore, {
+      dataDir: home,
+      freshInstall: true,
+      applyDeps: app.applyDeps,
+    })).toEqual([]);
+    expect(app.store.bots.filter((bot) => !bot.defaultBot).map((bot) => bot.name)).toEqual([
+      "我的选型助手",
+      "原理图设计工程师",
+      "PCB 布局布线工程师",
+      "硬件验证与验收工程师",
+    ]);
+
+    // An existing installation (freshInstall: false) is never seeded or modified
+    const existingDir = mkdtempSync(join(tmpdir(), "omb-existing-hw-"));
+    try {
+      const existingApp = await installation();
+      const userBot = existingApp.store.createBot({ name: "用户原有机器人", modelSelection: { instanceId: "claude", model: "default-model" } });
+      expect(seedHardwareStarterBots(existingApp.store, defaultStore, {
+        dataDir: existingDir,
+        freshInstall: false,
+        applyDeps: existingApp.applyDeps,
+      })).toEqual([]);
+      expect(existingApp.store.bots.map((bot) => bot.id)).toEqual([userBot.id]);
+    } finally {
+      rmSync(existingDir, { recursive: true, force: true });
+    }
   });
 });

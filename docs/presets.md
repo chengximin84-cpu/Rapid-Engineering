@@ -7,11 +7,45 @@ name, title, description, standing instructions and look, and when you press
 **Create bot** it also brings the preset's skills, playbooks and starter
 notes. You can change every field before creating the bot.
 
-Presets come from a shared file (a team file or a preset file someone sent
-you) or from your organization's shelf (**Templates → From {Organization}**,
-see [org-library.md](org-library.md)). In that review's **Starting role** list,
-your organization's presets come first under **From {Organization}**, then
-**Imported presets**, then the built-in roles.
+Presets come from built-in role groups shipped with the app (`source: "builtin"`,
+defined in `server/hardware-presets.ts`), from a shared file (a team file or a
+preset file someone sent you), or from your organization's shelf. In that
+review's **Starting role** list, organization presets come first under **From
+{Organization}**, then built-in preset groups (such as **极速工程 · 硬件工程**),
+then **Imported presets**, then the legacy built-in roles.
+
+## Built-in hardware engineering presets (`极速工程 · 硬件工程`)
+
+Out of the box, `GET /api/bot-presets` ships six Chinese hardware-engineering
+presets (`source: "builtin"`, `packageId: "rapid-engineering-hardware"`,
+`release: "1.0.0"`) aligned to the end-to-end deliverable: a JLCEDA Pro
+(`.eprj3`) project ready to open, pass ERC/DRC, and order for PCB/SMT.
+
+| ID | Key | Role | Upstream → Downstream Handoff |
+| --- | --- | --- | --- |
+| `builtin-hw-requirements` | `hw-requirements` | 需求澄清工程师 | 用户需求 → 冻结版《硬件需求规格书 PRD》与验收指标 → 器件选型工程师 |
+| `builtin-hw-components` | `hw-components` | 器件选型工程师 | 冻结 PRD → 含 LCSC 编号与替代料的选型表/电源树/引脚分配 → 原理图设计工程师、BOM 与采购工程师 |
+| `builtin-hw-schematic` | `hw-schematic` | 原理图设计工程师 | PRD + 选型表 → `.eprj3` 分页原理图 + ERC 零错误报告 + PCB 约束单 → PCB 布局布线工程师 |
+| `builtin-hw-pcb` | `hw-pcb` | PCB 布局布线工程师 | ERC 零错误 `.eprj3` → 层叠/阻抗/电源完整性/嘉立创 DFM + DRC 零错误 `.eprj3` → BOM 与采购工程师、硬件验证与验收工程师 |
+| `builtin-hw-bom` | `hw-bom` | BOM 与采购工程师 | DRC 零错误 `.eprj3` + 选型表 → 库存核对/基础库优化/分档成本与 BOM/CPL/Gerber 下单包 → 硬件验证与验收工程师与用户下单 |
+| `builtin-hw-verification` | `hw-verification` | 硬件验证与验收工程师 | 全链路产物 → 下单前设计冻结复审 + 首板上电/功能/边界/量产风险验收手册 → 签收放行或按根因打回上游 |
+
+Built-in presets are passed through the same `parsePackageDocument` allowlist as
+every file preset (they can never set model, computer, folder, approval level,
+or connected apps), carry a Chinese starter checklist in `MEMORY.md`, cannot be
+deleted (`DELETE /api/bot-presets/:id` returns `409`), and never modify, rename,
+or delete any existing user bots.
+
+On a genuinely fresh installation (`store.needsSeed()` before startup seeding,
+with no `hardware-starter-bots.json` ledger yet), the server automatically
+upgrades the default Chief of Staff bot in place into **需求澄清工程师** and
+creates the 5 downstream engineers in pipeline order (`2..6`), giving a new user
+exactly **6 hardware engineering bots** out of the box with no duplicate
+requirements bot, while still allowing custom bots or role restores from
+**Starting role**. The one-time ledger `hardware-starter-bots.json` guarantees
+that existing installations with user bots are left untouched and that any
+seeded bot a user later renames or deletes is never overwritten or recreated on
+restart.
 
 ## What a preset holds
 
@@ -83,11 +117,11 @@ shared as a preset file (its package id and version) is kept in
 
 All admin scope.
 
-- `GET /api/bot-presets` → `{presets: [{id, source: "file"|"org", key, name,
+- `GET /api/bot-presets` → `{presets: [{id, source: "builtin"|"file"|"org", key, name,
   description?, packageName, release, publisherName?, bot, skills: [{name,
   description}], skillsEnabled, playbooks, notes}]}`.
-- `DELETE /api/bot-presets/:id` removes an imported preset; an organization's
-  answers `409`.
+- `DELETE /api/bot-presets/:id` removes an imported preset; an organization or
+  built-in preset answers `409`.
 - `POST /api/bots` with `preset: "<id>"` adds the preset's playbooks, skills
   and starter notes to the new bot and stamps it. Name, look and instructions
   are the request's own fields, as for any bot.

@@ -7,7 +7,8 @@ import { launchVerificationServer } from "../scripts/control-omb.ts";
 import { canonicalJson, parsePackageDocument } from "../shared/package-format.ts";
 import { createLibraryPackageExport } from "./package-export.ts";
 import { NO_PRESETS_MESSAGE } from "./package-import.ts";
-import { ORG_PRESET_REMOVE_MESSAGE, PRESET_UNAVAILABLE_MESSAGE, presetFromDefaults } from "./presets.ts";
+import { BUILTIN_PRESET_REMOVE_MESSAGE, ORG_PRESET_REMOVE_MESSAGE, PRESET_UNAVAILABLE_MESSAGE, presetFromDefaults } from "./presets.ts";
+import { BUILTIN_HARDWARE_PRESETS } from "./hardware-presets.ts";
 
 const FIXTURES = join(import.meta.dirname, "..", "shared", "package-fixtures");
 const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
@@ -29,8 +30,23 @@ it("imports a library file of presets and creates bots from file and organizatio
     return result.body;
   };
   const presetsFile = join(fixture.info.dataDir, "org-library", "presets.json");
+  const builtinIds = BUILTIN_HARDWARE_PRESETS.map((entry) => entry.id);
   try {
-    expect(await ok("GET", "/api/bot-presets")).toEqual({ presets: [] });
+    const initial = (await ok("GET", "/api/bot-presets")).presets as Array<{ id: string; source: string; packageName: string }>;
+    expect(initial.map((entry) => entry.id)).toEqual(builtinIds);
+    expect(initial.every((entry) => entry.source === "builtin" && entry.packageName === "极速工程 · 硬件工程")).toBe(true);
+    expect(await call("DELETE", "/api/bot-presets/builtin-hw-requirements")).toEqual({ status: 409, body: { error: BUILTIN_PRESET_REMOVE_MESSAGE } });
+    const existingBot = await ok("POST", "/api/bots", { name: "本地已有机器人", useDefaults: false });
+    const fromBuiltin = await ok("POST", "/api/bots", { name: "需求澄清工程师", title: "硬件需求规格与边界定义", useDefaults: false, preset: "builtin-hw-requirements" });
+    expect((await ok("GET", `/api/bots/${fromBuiltin.bot.id}/memory/file?path=MEMORY.md`)).text).toContain(".eprj3");
+    const botsAfterBuiltin = (await ok("GET", "/api/bots")).bots as Array<{ id: string; name: string; installedPackage?: Record<string, unknown> }>;
+    expect(botsAfterBuiltin.find((bot) => bot.id === fromBuiltin.bot.id)?.installedPackage).toMatchObject({
+      id: "rapid-engineering-hardware",
+      source: "builtin",
+      presetKey: "hw-requirements",
+    });
+    expect(botsAfterBuiltin.find((bot) => bot.id === existingBot.bot.id)?.name).toBe("本地已有机器人");
+
     const defaults = {
       profile: { name: "Sky", title: "Support", soul: "Be kind. The portal password=Presets-Fixture-77 stays private.\n", color: "blue",
         approvalMode: "auto", composio: true, browser: true, mcpServers: [], alwaysAllow: ["Bash(*)"], parkDirectMessages: true },
@@ -47,7 +63,7 @@ it("imports a library file of presets and creates bots from file and organizatio
     expect(imported.body).toMatchObject({ name: "Support agent", section: "", bots: [], groups: [], routines: [], offeredSkills: ["follow-up"],
       presets: [{ id: expect.any(String), key: "new-bot-defaults", name: "Support agent" }] });
     const fileId = imported.body.presets[0].id as string;
-    const listed = (await ok("GET", "/api/bot-presets")).presets;
+    const listed = ((await ok("GET", "/api/bot-presets")).presets as Array<{ id: string; source: string }>).filter((entry) => entry.source !== "builtin");
     expect(listed).toEqual([expect.objectContaining({ id: fileId, source: "file", name: "Support agent", packageName: "Support agent", release: "1.0.0",
       skillsEnabled: false, skills: [{ name: "follow-up", description: "follow-up steps." }], notes: ["MEMORY.md", "memory/tone.md"] })]);
     expect(listed[0]).not.toHaveProperty("publisherName");
@@ -70,11 +86,11 @@ it("imports a library file of presets and creates bots from file and organizatio
     stored.content[orgRow.installId] = stored.content[stored.presets[0].installId];
     writeFileSync(presetsFile, JSON.stringify(stored));
     expect((await ok("GET", "/api/bot-presets")).presets.map((entry: { source: string; publisherName?: string }) => [entry.source, entry.publisherName]))
-      .toEqual([["org", "Acme Partners"], ["file", undefined]]);
+      .toEqual([["org", "Acme Partners"], ...builtinIds.map(() => ["builtin", undefined]), ["file", undefined]]);
     const fromOrg = await ok("POST", "/api/bots", { name: "Sky 2", useDefaults: false, preset: "org-preset-1" });
     expect((await ok("GET", `/api/bots/${fromOrg.bot.id}/skills`)).skills).toEqual([expect.objectContaining({ name: "follow-up", enabled: true, source: "org:acme/support-agent@1.0.0" })]);
     writeFileSync(join(fixture.info.dataDir, "org-library", "state.json"), JSON.stringify({ version: 1, installs: { [orgRow.installId]: { status: "withdrawn" } } }));
-    expect((await ok("GET", "/api/bot-presets")).presets.map((entry: { source: string }) => entry.source)).toEqual(["org", "file"]);
+    expect((await ok("GET", "/api/bot-presets")).presets.map((entry: { source: string }) => entry.source)).toEqual(["org", ...builtinIds.map(() => "builtin"), "file"]);
 
     const before = (await ok("GET", "/api/bots")).bots.length;
     expect(await call("POST", "/api/bots", { name: "Nobody", preset: "missing" })).toEqual({ status: 404, body: { error: PRESET_UNAVAILABLE_MESSAGE } });
@@ -87,7 +103,7 @@ it("imports a library file of presets and creates bots from file and organizatio
     expect(await call("DELETE", "/api/bot-presets/org-preset-1")).toEqual({ status: 409, body: { error: ORG_PRESET_REMOVE_MESSAGE } });
     expect(await ok("DELETE", `/api/bot-presets/${fileId}`)).toEqual({ ok: true });
     expect((await call("DELETE", `/api/bot-presets/${fileId}`)).status).toBe(404);
-    expect((await ok("GET", "/api/bot-presets")).presets.map((entry: { id: string }) => entry.id)).toEqual(["org-preset-1"]);
+    expect((await ok("GET", "/api/bot-presets")).presets.map((entry: { id: string }) => entry.id)).toEqual(["org-preset-1", ...builtinIds]);
   } finally {
     await fixture.close();
   }
@@ -134,7 +150,7 @@ it("offers an organization library's presets in New bot until the publisher with
     const presetId = added.body.presets[0].id as string;
     const state = JSON.parse(readFileSync(join(fixture.info.dataDir, "org-library", "state.json"), "utf8"));
     expect(state.installs[added.body.installId].presets).toEqual({ support: { presetId, r: expect.stringMatching(/^[0-9a-f]{64}$/) } });
-    expect((await call("GET", "/api/bot-presets")).body.presets).toEqual([expect.objectContaining({
+    expect(((await call("GET", "/api/bot-presets")).body.presets as Array<{ source: string }>).filter((entry) => entry.source !== "builtin")).toEqual([expect.objectContaining({
       id: presetId, source: "org", publisherName: "Acme Partners", skillsEnabled: true, skills: [{ name: "objection-handling", description: "Answer common objections." }],
     })]);
     const created = await call("POST", "/api/bots", { name: "Sky", useDefaults: false, preset: presetId });
@@ -144,11 +160,39 @@ it("offers an organization library's presets in New bot until the publisher with
     expect((await call("POST", "/api/org-library/add", { packageId })).body).toEqual({ alreadyAdded: true, installId: added.body.installId });
 
     expect((await relay(catalog(true))).status).toBe(200);
-    await expect.poll(async () => (await call("GET", "/api/bot-presets")).body.presets, { timeout: 10_000 }).toEqual([]);
+    await expect.poll(async () => ((await call("GET", "/api/bot-presets")).body.presets as Array<{ source: string }>).filter((entry) => entry.source !== "builtin"), { timeout: 10_000 }).toEqual([]);
     expect((await call("POST", "/api/bots", { name: "Sky 2", useDefaults: false, preset: presetId })).status).toBe(404);
     expect((await call("GET", "/api/bots")).body.bots.some((bot: { id: string }) => bot.id === created.body.bot.id)).toBe(true);
     expect((await call("GET", `/api/bots/${created.body.bot.id}/skills`)).body.skills)
       .toEqual([expect.objectContaining({ name: "objection-handling", enabled: false, source: "org:acme/sales-skills@2.0.1" })]);
+  } finally {
+    await fixture.close();
+  }
+}, 120_000);
+
+it("boots a fresh installation with exactly 6 hardware engineering bots (需求澄清工程师 as Chief of Staff + 5 downstream engineers)", async () => {
+  const fixture = await launchVerificationServer({ ...process.env, OMB_SKIP_HARDWARE_STARTERS: "0" });
+  console.log(JSON.stringify({ fixture: fixture.info }));
+  try {
+    const response = await fetch(`${fixture.info.url}/api/bots`);
+    expect(response.status).toBe(200);
+    const { bots } = await response.json() as { bots: Array<{ id: string; name: string; chiefOfStaff?: boolean; defaultBot?: unknown; installedPackage?: Record<string, unknown> }> };
+    expect(bots).toHaveLength(6);
+    const chief = bots.find((bot) => bot.defaultBot);
+    expect(chief).toMatchObject({
+      name: "需求澄清工程师",
+      chiefOfStaff: true,
+      installedPackage: expect.objectContaining({ id: "rapid-engineering-hardware", source: "builtin", presetKey: "hw-requirements" }),
+    });
+    expect(bots.filter((bot) => !bot.defaultBot).map((bot) => bot.name)).toEqual([
+      "器件选型工程师",
+      "原理图设计工程师",
+      "PCB 布局布线工程师",
+      "BOM 与采购工程师",
+      "硬件验证与验收工程师",
+    ]);
+    const memory = await (await fetch(`${fixture.info.url}/api/bots/${chief!.id}/memory/file?path=MEMORY.md`)).json() as { text: string };
+    expect(memory.text).toContain(".eprj3");
   } finally {
     await fixture.close();
   }

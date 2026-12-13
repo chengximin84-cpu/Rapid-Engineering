@@ -20,14 +20,17 @@ function preset(overrides: Partial<BotPreset> = {}): BotPreset {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("presets in New bot", () => {
-  it("lists organization presets under their publisher, then imported ones", () => {
+  it("lists organization presets under their publisher, built-in hardware presets under their package name, then imported ones", () => {
     const groups = presetGroups([
       preset({ id: "o1", source: "org", publisherName: "Acme Partners", name: "Closer" }),
       preset({ id: "o2", source: "org", publisherName: "Acme Partners", name: "Opener" }),
+      preset({ id: "b1", source: "builtin", packageName: "极速工程 · 硬件工程", name: "需求澄清工程师", skills: [], playbooks: [] }),
+      preset({ id: "b2", source: "builtin", packageName: "极速工程 · 硬件工程", name: "器件选型工程师", skills: [], playbooks: [] }),
       preset({ id: "f1" }),
     ]);
     expect(groups.map((group) => [group.label, group.presets.map((entry) => entry.id)])).toEqual([
       ["From Acme Partners", ["o1", "o2"]],
+      ["极速工程 · 硬件工程", ["b1", "b2"]],
       ["Imported presets", ["f1"]],
     ]);
   });

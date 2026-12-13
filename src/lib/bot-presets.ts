@@ -3,7 +3,7 @@ import type { BotDefaultsProfile } from "../../shared/new-bot-defaults";
 
 export interface BotPreset {
   id: string;
-  source: "file" | "org";
+  source: "builtin" | "file" | "org";
   key: string;
   name: string;
   description?: string;
@@ -44,7 +44,9 @@ export function presetGroups(presets: readonly BotPreset[]): PresetGroup[] {
   for (const preset of presets) {
     const label = preset.source === "org"
       ? t("newBot.presetsFromOrganization", { name: preset.publisherName ?? preset.packageName })
-      : t("newBot.presetsImported");
+      : preset.source === "builtin"
+        ? preset.packageName
+        : t("newBot.presetsImported");
     const group = groups.find((candidate) => candidate.label === label);
     if (group) group.presets.push(preset);
     else groups.push({ label, presets: [preset] });
@@ -52,9 +54,11 @@ export function presetGroups(presets: readonly BotPreset[]): PresetGroup[] {
   return groups;
 }
 
+export type PresetDraftPatch = Pick<BotDefaultsProfile, "name" | "title" | "description" | "soul" | "color" | "mascotExpression" | "mascotBody">;
+
 /** Never a model, computer, folder, approval level or connected apps: the draft keeps its own. */
-export function presetDraftPatch(preset: BotPreset): Partial<BotDefaultsProfile> {
-  const patch: Partial<BotDefaultsProfile> = {
+export function presetDraftPatch(preset: BotPreset): PresetDraftPatch {
+  const patch: PresetDraftPatch = {
     name: preset.bot.name ?? preset.name,
     title: preset.bot.title ?? "",
     description: preset.bot.description ?? "",

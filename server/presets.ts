@@ -28,6 +28,7 @@ import {
   type PackageSkill,
 } from "../shared/package-format.ts";
 import { parseSkillMd } from "../shared/skill-md.ts";
+import { BUILTIN_HARDWARE_PRESETS } from "./hardware-presets.ts";
 
 export const PRESETS_FILE = join(DATA_DIR, "org-library", "presets.json");
 export const PUBLISHED_LIBRARY_FILE = join(DATA_DIR, "published-library.json");
@@ -36,8 +37,9 @@ export const MAX_STORED_PRESETS = 200;
 export const DEFAULTS_PRESET_KEY = "new-bot-defaults";
 export const PRESET_UNAVAILABLE_MESSAGE = "That preset is no longer available. Choose another starting role.";
 export const ORG_PRESET_REMOVE_MESSAGE = "Presets from your organization are managed in Admin.";
+export const BUILTIN_PRESET_REMOVE_MESSAGE = "Built-in presets cannot be removed.";
 
-export type PresetSource = "file" | "org";
+export type PresetSource = "builtin" | "file" | "org";
 
 const text = (max: number) => z.string().max(max);
 const storedPresetSchema = z.object({
@@ -61,7 +63,7 @@ const storedPresetSchema = z.object({
   seed: z.object({ memory: z.record(z.string(), z.string()) }).optional(),
   addedAt: z.number(),
 });
-export type StoredPreset = z.output<typeof storedPresetSchema>;
+export type StoredPreset = Omit<z.output<typeof storedPresetSchema>, "source"> & { source: PresetSource };
 
 interface InstallContent { skills: PackageSkill[]; playbooks: PackagePlaybook[] }
 interface PresetFile { version: 1; presets: StoredPreset[]; content: Record<string, InstallContent> }
@@ -144,10 +146,14 @@ export interface PresetRegistry {
 export interface PresetStore extends PresetRegistry {
   list(): StoredPreset[];
   resolve(id: string): ResolvedPreset | null;
-  removeFilePreset(id: string): "removed" | "not_found" | "organization";
+  removeFilePreset(id: string): "removed" | "not_found" | "organization" | "builtin";
 }
 
-export function createPresetStore(file: string = PRESETS_FILE): PresetStore {
+export function createPresetStore(
+  file: string = PRESETS_FILE,
+  options: { builtins?: readonly StoredPreset[] } = {},
+): PresetStore {
+  const builtins = options.builtins ?? BUILTIN_HARDWARE_PRESETS;
   const load = (): PresetFile => {
     const empty: PresetFile = { version: 1, presets: [], content: Object.create(null) };
     if (!existsSync(file)) return empty;
@@ -180,8 +186,10 @@ export function createPresetStore(file: string = PRESETS_FILE): PresetStore {
     canonicalJson(usedContent(row, state.content[row.installId])) === canonicalJson(usedContent(candidate, content));
 
   return {
-    list: () => load().presets,
+    list: () => [...builtins, ...load().presets],
     resolve(id) {
+      const builtin = builtins.find((candidate) => candidate.id === id);
+      if (builtin) return resolveRow(builtin, undefined);
       const state = load();
       const row = state.presets.find((candidate) => candidate.id === id);
       return row ? resolveRow(row, state.content[row.installId]) : null;
@@ -262,6 +270,7 @@ export function createPresetStore(file: string = PRESETS_FILE): PresetStore {
       save({ ...state, presets: kept });
     },
     removeFilePreset(id) {
+      if (builtins.some((candidate) => candidate.id === id)) return "builtin";
       const state = load();
       const row = state.presets.find((candidate) => candidate.id === id);
       if (!row) return "not_found";
@@ -331,8 +340,9 @@ export function listBotPresets(store: Pick<PresetStore, "list" | "resolve">, sta
   }
   const org = wire.filter((preset) => preset.source === "org")
     .sort((a, b) => (a.publisherName ?? "").localeCompare(b.publisherName ?? "") || a.name.localeCompare(b.name));
+  const builtin = wire.filter((preset) => preset.source === "builtin").sort((a, b) => a.addedAt - b.addedAt);
   const files = wire.filter((preset) => preset.source === "file").sort((a, b) => b.addedAt - a.addedAt);
-  return [...org, ...files].map(({ addedAt: _addedAt, ...preset }) => preset);
+  return [...org, ...builtin, ...files].map(({ addedAt: _addedAt, ...preset }) => preset);
 }
 
 export interface PresetApplyDeps {
