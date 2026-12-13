@@ -17,6 +17,8 @@ electron/resources/OpenMausBot Recorder.app
 release
 .omb-scratch
 .tmpexp/
+.tmp-demo/
+.tmp-*.log
 /shots/
 .wrangler/
 .dev.vars

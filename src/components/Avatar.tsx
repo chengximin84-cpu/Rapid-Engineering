@@ -17,7 +17,6 @@ import { avatarCropRadius, botAvatarProfile, clampAvatarFocus, clampAvatarZoom, 
 import { MASCOT_BODIES, botMascotBody } from "../../shared/mascot-bodies";
 import { isCarvedBody, type BotBodyId } from "../../shared/bot-body";
 import { engineBody } from "../../shared/object-bodies";
-import { useFestivalDress, wornBody } from "@/lib/festival-dress";
 import { t } from "@/lib/i18n";
 import { CarvedAvatar, vivid } from "./CarvedAvatar";
 import { ObjectAvatar } from "./ObjectAvatar";
@@ -224,6 +223,7 @@ export const MausAvatar = memo(forwardRef(MausAvatarComponent));
 export type BotAvatarProps = Omit<MausAvatarProps, "color" | "gradient"> & {
   readable?: boolean;
   bot: {
+    id?: string;
     name?: string;
     color: MausColor;
     avatarUrl?: string | null;
@@ -253,9 +253,8 @@ export function resolveBotAvatarOutcome(params: {
   return "flatImage";
 }
 
-export function BotAvatar({ bot, size = 44, label, readable = false, ...mascotProps }: BotAvatarProps) {
+export function BotAvatar({ bot, size = 44, label, ...mascotProps }: BotAvatarProps) {
   const profile = botAvatarProfile(bot);
-  const festival = useFestivalDress();
   const [imageFailed, setImageFailed] = useState(false);
 
   useEffect(() => setImageFailed(false), [profile.avatarUrl]);
@@ -267,18 +266,18 @@ export function BotAvatar({ bot, size = 44, label, readable = false, ...mascotPr
   });
 
   if (outcome !== "flatImage") {
+    const fill = customFill(bot.mascotBodyColor) ?? MAUS_COLORS[bot.color] ?? MAUS_COLORS.green;
+    const alt = label ?? (bot.name ? t("avatar.alt", { name: bot.name }) : t("avatar.altFallback"));
     return (
-      <MausAvatar
-        bodyId={wornBody(bot.mascotBody, bot.color, festival) ?? "cursor"}
-        {...mascotProps}
-        color={bot.color}
-        faceColor={bot.mascotFaceColor}
-        bodyColor={bot.mascotBodyColor}
-        material={bot.mascotMaterial}
-        gradient={readable ? roomAvatarGradient(bot.color) : undefined}
-        size={size}
-        label={label ?? bot.name}
-        kind="bot"
+      <span
+        {...avatarMarks("bot", "picture")}
+        role={alt ? "img" : undefined}
+        aria-label={alt || undefined}
+        aria-hidden={alt ? undefined : true}
+        data-bot-state={mascotProps.state ?? "idle"}
+        data-bot-color={bot.color}
+        className="relative block shrink-0"
+        style={{ width: size, height: size, borderRadius: "50%", backgroundColor: fill }}
       />
     );
   }

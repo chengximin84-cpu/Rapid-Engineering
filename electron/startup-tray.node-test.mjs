@@ -150,7 +150,7 @@ test("the tray's menu and the startup screen speak the app's language, and the t
   }
   const tray = createSystemTray({ Tray, Menu: { buildFromTemplate: value => value }, nativeImage: { createFromPath: () => ({ resize: () => ({}) }) },
     iconPath, getWindow: () => null, onQuit: () => {}, t: text.t });
-  assert.deepEqual(trayInstance.menu.map(item => item.label), ["Open OpenMausBot", undefined, "Quit OpenMausBot"]);
+  assert.deepEqual(trayInstance.menu.map(item => item.label), ["Open 极速工程", undefined, "Quit 极速工程"]);
   text.set("pt-br");
   tray.relabel();
   assert.deepEqual(trayInstance.menu.map(item => item.label), ["Abrir o OpenMausBot", undefined, "Sair do OpenMausBot"]);
@@ -158,6 +158,10 @@ test("the tray's menu and the startup screen speak the app's language, and the t
   const html = startupScreenHtml(iconPath, { t: text.t, lang: text.intlTag() });
   assert.match(html, /<html lang="pt-BR">/);
   assert.match(html, /<button aria-label="Fechar"/);
+  assert.match(html, /<title>极速工程<\/title>/);
+  assert.match(html, /<h1>极速工程<\/h1>/);
+  assert.doesNotMatch(html, /OpenMausBot/);
+  assert.doesNotMatch(html, /<img\b/);
   assert.match(startupScreenHtml(iconPath), /<html lang="en">.*<button aria-label="Close"/s);
 });
 
