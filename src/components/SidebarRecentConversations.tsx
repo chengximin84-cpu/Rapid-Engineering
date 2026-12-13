@@ -3,8 +3,9 @@ import { useStoreSelector } from "@/state/store-select";
 import { CheckCircle2, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { hiddenFromSidebar } from "@/lib/default-bot";
+import { groupDisplayName } from "@/lib/group-name";
 import { t } from "@/lib/i18n";
-import { isPlaceId } from "@/lib/place-chat";
+import { useActiveLocale } from "@/lib/use-active-locale";
 import { threadRowCloser } from "@/lib/room-thread-close";
 import { localizedTaskTitle } from "@/lib/task-title";
 import type { AppState, Bot, Group } from "@/state/store";
@@ -12,8 +13,13 @@ import type { ThreadTarget } from "@/state/thread-navigation";
 import { readAheadIntent } from "@/state/use-thread-prefetch";
 import { attentionRowStatus, roomThreadActivity } from "./SidebarBotActivity";
 import { rowSelectedSurface } from "./SidebarRowMarkers";
-import { threadStatus } from "./inbox/thread-filter";
 import { isArchived, threadRecency } from "./SidebarThreadRow";
+
+function threadStatus(task: { busy?: boolean; queued?: boolean; activity?: unknown }): "working" | "waiting" | "finished" {
+  if (task.activity === "waiting-on-you") return "waiting";
+  if (task.busy || task.queued || task.activity === "working") return "working";
+  return "finished";
+}
 
 const RECENT_ROWS = 6;
 const ROW_CLASS = "flex min-h-8 w-full items-center gap-1.5 rounded-md px-2 text-start leading-[18px] hover:bg-ink/[0.06] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus max-md:min-h-11";
@@ -27,12 +33,13 @@ export function SidebarRecentConversations({ bots, groups, routineRuns, viewerEm
   selectedId: string | null;
   onOpen: (target: ThreadTarget) => void;
 }) {
+  useActiveLocale();
   const openRoomThread = useStoreSelector((state) => state.forkPanel?.kind === "group" && state.forkPanel.ownerId === selectedId ? state.forkPanel.threadId : null);
   const queued = useStoreSelector((state) => state.pendingQueued);
   const [expanded, setExpanded] = useState(true);
   const entries = useMemo(() => {
     const runThreads = new Set(routineRuns?.map((run) => run.threadId));
-    const botEntries = bots.filter((bot) => !bot.hidden && !isPlaceId(bot.id) && bot.id !== welcoming && !hiddenFromSidebar(bot, viewerEmail))
+    const botEntries = bots.filter((bot) => !bot.hidden && bot.id !== welcoming && !hiddenFromSidebar(bot, viewerEmail))
       .flatMap((owner) => (owner.tasks ?? [{ threadId: owner.threadId, title: owner.title, createdAt: 0, updatedAt: owner.messages.at(-1)?.at,
         busy: owner.busy, activity: owner.activity, waitingForTeammates: owner.waitingForTeammates }])
         .filter((task) => !task.routineRunId).map((task) => ({ owner, task })));
@@ -60,6 +67,7 @@ export function SidebarRecentConversations({ bots, groups, routineRuns, viewerEm
     </button>
     {expanded && entries.map(({ owner, task }) => {
       const current = selectedId === owner.id && task.threadId === (openRoomThread ?? owner.threadId);
+      const ownerName = "memberIds" in owner ? groupDisplayName(owner) : owner.name;
       const title = task.title ? localizedTaskTitle(task.title) : t("task.untitledChat");
       const live = { ...task, queued: Boolean(queued[task.threadId]?.length) };
       const status = threadStatus(live);
@@ -67,13 +75,13 @@ export function SidebarRecentConversations({ bots, groups, routineRuns, viewerEm
         ? { Icon: CheckCircle2, colorClass: "text-ink-tertiary", label: t("inbox.filter.finished") }
         : attentionRowStatus(live);
       return <button key={`${owner.id}:${task.threadId}`} type="button" data-sidebar-recent-thread={task.threadId} data-sidebar-recent-status={status}
-        aria-current={current ? "page" : undefined} title={`${title} · ${owner.name} · ${label}`}
+        aria-current={current ? "page" : undefined} title={`${title} · ${ownerName} · ${label}`}
         onClick={() => onOpen({ botId: owner.id, threadId: task.threadId })} {...readAheadIntent(owner.id, task.threadId)}
         className={cn(ROW_CLASS, "ps-6 text-[13px] text-ink", current && rowSelectedSurface)}>
         <Icon size={12} aria-hidden="true" className={cn("shrink-0", colorClass)} />
         <span className="min-w-0 flex-1 truncate">{title}</span>
         <span className="sr-only">{label}</span>
-        <span className="max-w-[40%] truncate text-[12px] text-ink-secondary">{owner.name}</span>
+        <span className="max-w-[40%] truncate text-[12px] text-ink-secondary">{ownerName}</span>
       </button>;
     })}
   </section>;

@@ -3,6 +3,7 @@ import { knownLocales, loadLocale, resolveLocale } from "@/lib/i18n";
 import { localeChoices, localePacks } from "@/locales";
 
 export const LANGUAGE_KEY = "omb-language";
+export const DEFAULT_LANGUAGE = "zh";
 
 let sessionChoice: string | null | undefined;
 let storedChoiceOffered = false;
@@ -45,14 +46,15 @@ export function languageChoice(): string | null {
 }
 
 export function effectiveLanguage(choice: string | null, serverDefault: string | undefined): string {
-  return choice ?? serverDefault ?? "";
+  if (choice !== null) return choice;
+  return serverDefault || DEFAULT_LANGUAGE;
 }
 
 /** The picker's entry for a language tag: the entry whose pack it shows, so a region alias (zh-HK) reads as the one
  * entry offering 繁體中文（台灣）. */
 export function offeredLanguage(tag: string | undefined): string {
   const pack = localePacks[resolveLocale(tag, knownLocales())];
-  return localeChoices.find((choice) => localePacks[choice.code] === pack)?.code ?? "en";
+  return localeChoices.find((choice) => localePacks[choice.code] === pack)?.code ?? DEFAULT_LANGUAGE;
 }
 
 export function localeTag(language: string, system: string | undefined = globalThis.navigator?.language): string | undefined {

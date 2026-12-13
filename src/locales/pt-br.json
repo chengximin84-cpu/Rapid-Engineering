@@ -13932,5 +13932,16 @@
   "routines.model.control": "Modelo da rotina",
   "routines.model.permissions": "Novas conversas desta rotina usam este modelo, que precisa ser compatível com as permissões atuais do bot. Ao continuar uma conversa, o modelo dela é mantido.",
   "routines.model.follows": "Novas conversas seguem o modelo padrão do bot, inclusive alterações futuras. Ao continuar uma conversa, o modelo dela é mantido.",
-  "routines.model.cloudUnavailable": "Este modelo não está disponível na área de trabalho na nuvem selecionada. Escolha outro modelo ou execute neste computador."
+  "routines.model.cloudUnavailable": "Este modelo não está disponível na área de trabalho na nuvem selecionada. Escolha outro modelo ou execute neste computador.",
+  "lceda.panel.title": "JLCEDA Pro",
+  "lceda.panel.subtitle": "Native app · live link",
+  "lceda.panel.reload": "Reload",
+  "lceda.panel.openInBrowser": "Open in browser",
+  "lceda.panel.close": "Close",
+  "lceda.panel.loading": "Loading the editor…",
+  "lceda.panel.unavailable": "The JLCEDA panel needs the desktop app.",
+  "lceda.sidebar.open": "JLCEDA",
+  "lceda.sidebar.openAria": "Open JLCEDA Pro",
+  "skins.tagline.jlc": "White page, warm cream sidebar. The 极速工程 look.",
+  "routines.editor.currentSetupHint": "Mantém o modelo e o computador configurados, incluindo a sua própria máquina."
 }

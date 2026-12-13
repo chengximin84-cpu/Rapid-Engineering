@@ -49,12 +49,13 @@ afterEach(() => {
 });
 
 describe("app language preference", () => {
-  it("uses the server's language until this device picks one", async () => {
+  it("uses the server's language, defaulting to Simplified Chinese, until this device picks one", async () => {
     const preference = await import("./language-preference");
     expect(preference.useLanguageChoice()).toBeNull();
     expect(hook.serverSnapshot!()).toBeNull();
     expect(preference.effectiveLanguage(preference.languageChoice(), "fr")).toBe("fr");
-    expect(preference.effectiveLanguage(preference.languageChoice(), undefined)).toBe("");
+    expect(preference.effectiveLanguage(preference.languageChoice(), "")).toBe("zh");
+    expect(preference.effectiveLanguage(preference.languageChoice(), undefined)).toBe("zh");
   });
 
   it("saves the choice on this device without asking the server", async () => {
@@ -81,9 +82,9 @@ describe("app language preference", () => {
     setLocale("en");
   });
 
-  it("starts in the browser's language until this device picks one", async () => {
+  it("starts in Simplified Chinese until this device picks one, and follows the system when explicitly chosen", async () => {
     const preference = await import("./language-preference");
-    expect(preference.startupLocaleTag("de-DE")).toBe("de-DE");
+    expect(preference.startupLocaleTag("de-DE")).toBe("zh");
     preference.setLanguageChoice("");
     expect(preference.startupLocaleTag("de-DE")).toBe("de-DE");
   });
@@ -95,14 +96,14 @@ describe("app language preference", () => {
     expect(preference.effectiveLanguage(preference.languageChoice(), "fr")).toBe("");
   });
 
-  it("names a language as the picker offers it, English when the app has no pack", async () => {
+  it("names a language as the picker offers it, Simplified Chinese when the app has no pack", async () => {
     const preference = await import("./language-preference");
     expect(preference.offeredLanguage("zh-HK"), "a region tag reads as the entry offering its pack").toBe("zh-tw");
     expect(preference.offeredLanguage("pt")).toBe("pt-br");
     expect(preference.offeredLanguage("fr-CA")).toBe("fr");
-    expect(preference.offeredLanguage("xx-YY")).toBe("en");
-    expect(preference.offeredLanguage(undefined)).toBe("en");
-    expect(preference.offeredLanguage("")).toBe("en");
+    expect(preference.offeredLanguage("xx-YY")).toBe("zh");
+    expect(preference.offeredLanguage(undefined)).toBe("zh");
+    expect(preference.offeredLanguage("")).toBe("zh");
   });
 
   it("notifies mounted consumers and follows another window's change", async () => {
@@ -203,11 +204,11 @@ describe("app language in the desktop app", () => {
     expect(listener).toHaveBeenCalledOnce();
   });
 
-  it("keeps System as the default, and the server's language, until a language is picked on this computer", async () => {
+  it("keeps Simplified Chinese as the default, and the server's language, until a language is picked on this computer", async () => {
     const page = await openPage(desktopApp());
     expect(page.preference.languageChoice()).toBeNull();
     expect(page.preference.effectiveLanguage(page.preference.languageChoice(), "fr")).toBe("fr");
-    expect(page.preference.effectiveLanguage(page.preference.languageChoice(), undefined)).toBe("");
+    expect(page.preference.effectiveLanguage(page.preference.languageChoice(), undefined)).toBe("zh");
     expect(page.bridge.set).not.toHaveBeenCalled();
   });
 
@@ -218,7 +219,7 @@ describe("app language in the desktop app", () => {
     await vi.waitFor(() => expect(page.bridge.shown).toHaveBeenCalledOnce());
     expect(page.bridge.shown).toHaveBeenCalledWith("pt-br");
     page.preference.usePageLanguage("xx-unknown", true);
-    await vi.waitFor(() => expect(page.bridge.shown).toHaveBeenLastCalledWith("en"));
+    await vi.waitFor(() => expect(page.bridge.shown).toHaveBeenLastCalledWith("zh"));
     expect(page.bridge.set, "showing a language is not a pick").not.toHaveBeenCalled();
   });
 

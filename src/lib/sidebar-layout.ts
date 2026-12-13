@@ -60,11 +60,11 @@ export function userSectionName(id: SidebarSectionId): string | null {
 }
 
 export function sidebarSectionLabel(id: SidebarSectionId): string {
-  if (id === PINNED_SECTION_ID) return "Pinned";
-  if (id === UNREAD_SECTION_ID) return "Unread";
-  if (id === CHANNELS_SECTION_ID) return "Group chats";
-  if (id === BOT_CHATS_SECTION_ID) return "Bot threads";
-  if (id === BOTS_SECTION_ID) return "Bots";
+  if (id === PINNED_SECTION_ID) return t("sidebar.section.pinned");
+  if (id === UNREAD_SECTION_ID) return t("sidebar.section.unread");
+  if (id === CHANNELS_SECTION_ID) return t("sidebar.section.channels");
+  if (id === BOT_CHATS_SECTION_ID) return t("sidebar.section.botChats");
+  if (id === BOTS_SECTION_ID) return t("sidebar.section.bots");
   return userSectionName(id) ?? id;
 }
 

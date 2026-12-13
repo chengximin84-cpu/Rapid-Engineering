@@ -2,7 +2,8 @@ import { productName } from "@/lib/brand";
 import { en, loadLocalePack, localeChoices, localePacks, locales, type LocaleKey, type LocalePack } from "@/locales";
 
 export function resolveLocale(tag: string | undefined, available: ReadonlySet<string>): string {
-  if (!tag) return "en";
+  const fallback = available.has("zh") ? "zh" : "en";
+  if (!tag) return fallback;
   let candidate = tag.toLowerCase();
   while (candidate) {
     if (available.has(candidate)) return candidate;
@@ -10,7 +11,7 @@ export function resolveLocale(tag: string | undefined, available: ReadonlySet<st
     if (separator < 0) break;
     candidate = candidate.slice(0, separator);
   }
-  return "en";
+  return fallback;
 }
 
 const RTL_LANGUAGES = new Set(["ar", "fa", "he", "ur"]);

@@ -5,5 +5,5 @@ import { t } from "./i18n";
 export function localizedTaskTitle(title: string): string {
   if (title === SHARED_CHAT_TITLE) return t("task.sharedChat");
   if (title === MAIN_THREAD_TITLE) return t("task.mainThread");
-  return title === "New thread" ? t("task.untitledChat") : title;
+  return title === "New thread" || title === "New task" ? t("task.untitledChat") : title;
 }
