@@ -1,24 +1,22 @@
 <!--
-Please read CONTRIBUTING.md first — it's short. One concern per PR;
-big changes should have an issue agreeing on the approach before code.
+提交 PR 前请先阅读 CONTRIBUTING.md。每个 PR 请尽量聚焦一个独立目标。
 -->
 
-## What changed
+## 变更内容
 
-## Why
+## 变更原因
 
-## How it was verified
+## 验证方式
 
-<!-- commands run, platforms tested on, what you clicked through -->
+<!-- 贴出实际运行的命令、关键输出或实机验收步骤 -->
 
-## Screenshots (UI changes)
+## 界面截图（如涉及 UI 改动）
 
-<!-- before/after images; video for anything animated -->
+## 自查清单
 
-## Checklist
-
-- [ ] `pnpm typecheck` and `pnpm test` pass locally
-- [ ] Server behavior changes come with tests (see CONTRIBUTING.md → Tests)
-- [ ] No `dist-server/` edits (it's build output)
-- [ ] macOS-only code is platform-gated; no `shell: true` / cmd.exe string-building
-- [ ] No secrets in logs, responses, events, or argv
+- [ ] `corepack pnpm typecheck` 通过
+- [ ] `corepack pnpm check:electron` 通过
+- [ ] `corepack pnpm exec vitest run src` 通过
+- [ ] 未引入 `any` / `@ts-ignore` / `@ts-expect-error`
+- [ ] 不含密钥、Token、个人本地数据或构建产物
+- [ ] 界面新增文案已接入 `src/locales/zh.json`（无硬编码英文）

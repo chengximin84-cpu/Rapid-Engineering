@@ -1,16 +1,15 @@
 {
-  "name": "openmausbot",
+  "name": "rapid-engineering",
   "private": true,
   "version": "0.1.202",
   "description": "极速工程：从一句话需求生成可编辑、可校验、可下单的嘉立创EDA专业版工程。",
-  "homepage": "https://github.com/milind-soni/OpenMausBot",
+  "homepage": "https://github.com/chengximin84-cpu/Rapid-Engineering",
   "repository": {
     "type": "git",
-    "url": "https://github.com/milind-soni/OpenMausBot.git"
+    "url": "https://github.com/chengximin84-cpu/Rapid-Engineering.git"
   },
   "author": {
-    "name": "Milind Soni",
-    "email": "46266943+milind-soni@users.noreply.github.com"
+    "name": "Rapid-Engineering Contributors"
   },
   "license": "Apache-2.0",
   "desktopName": "com.rapidengineering.app.desktop",

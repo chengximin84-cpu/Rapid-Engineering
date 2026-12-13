@@ -1,39 +1,41 @@
-name: Feature request
-description: Propose an improvement or new capability
+name: 功能建议（Feature Request）
+description: 为极速工程提出新功能或硬件工程体验优化建议
 labels: [enhancement]
 body:
   - type: checkboxes
     attributes:
-      label: Before filing
+      label: 提交前确认
       options:
-        - label: I searched existing issues and this isn't a duplicate
+        - label: 我已检索过现有 Issue，确认未重复提交
           required: true
   - type: dropdown
     attributes:
-      label: Area
+      label: 涉及模块
       options:
-        - Chat UI (src/)
-        - Harness server / API (server/)
-        - Provider drivers (new provider or driver behavior)
-        - Computer use (cloud box / local)
-        - Connected apps (Composio)
-        - Desktop shell / packaging (electron/)
-        - Docs
-        - Not sure
+        - 界面与本地化 (src/)
+        - 本地服务与接口 (server/)
+        - 硬件工程角色预设与协同流程
+        - 验收案例管理
+        - 嘉立创 EDA / .eprj3 / LCSC 集成
+        - 模型引擎与 MCP 扩展
+        - Electron 桌面端 (electron/)
+        - 文档
+        - 其他
     validations:
       required: true
   - type: textarea
     attributes:
-      label: Problem
-      description: What can't you do today, or what is painful?
+      label: 需求背景与痛点
+      description: 当前在硬件工程设计或使用过程中遇到什么限制或不便？
     validations:
       required: true
   - type: textarea
     attributes:
-      label: Proposal
-      description: What you'd like to happen. Sketches welcome.
+      label: 期望方案
+      description: 你希望极速工程如何实现该能力？
     validations:
       required: true
   - type: textarea
     attributes:
-      label: Alternatives considered
+      label: 补充信息
+      description: 可选：相关硬件工程案例、参考工作流或界面草图

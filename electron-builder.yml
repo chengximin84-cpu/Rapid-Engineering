@@ -129,17 +129,17 @@ mac:
     - from: dist-native/duckdb/darwin-${arch}/node_modules
       to: duckdb/node_modules
   extendInfo:
-    NSMicrophoneUsageDescription: OpenMausBot uses the microphone for voice dictation into the composer.
-    NSSpeechRecognitionUsageDescription: OpenMausBot transcribes your voice on-device to type messages for you.
-    NSAccessibilityUsageDescription: OpenMausBot uses Accessibility when you let a bot control this Mac.
-    NSRemindersFullAccessUsageDescription: OpenMausBot lets your bots read and create Reminders on this Mac with your approval.
+    NSMicrophoneUsageDescription: 极速工程使用麦克风进行本地语音相关能力。
+    NSSpeechRecognitionUsageDescription: 极速工程使用系统语音识别能力。
+    NSAccessibilityUsageDescription: 极速工程在获得授权后使用辅助功能执行本机自动化操作。
+    NSRemindersFullAccessUsageDescription: 极速工程在获得审批后访问本机提醒事项。
     # macOS 13 and older still read the legacy Reminders key.
-    NSRemindersUsageDescription: OpenMausBot lets your bots read and create Reminders on this Mac with your approval.
-    NSLocalNetworkUsageDescription: OpenMausBot connects to your phones and your other computers on this network and on Tailscale.
+    NSRemindersUsageDescription: 极速工程在获得审批后访问本机提醒事项。
+    NSLocalNetworkUsageDescription: 极速工程用于访问本地局域网开发服务。
     NSBonjourServices:
-      - _openmausbot._tcp
-    NSScreenCaptureUsageDescription: OpenMausBot uses Screen Recording so bots can see this Mac before acting.
-    NSDownloadsFolderUsageDescription: OpenMausBot looks in Downloads for the file your Grok Bot saved when you move it here.
+      - _rapidengineering._tcp
+    NSScreenCaptureUsageDescription: 极速工程在获得授权后使用屏幕录制以协助查看界面。
+    NSDownloadsFolderUsageDescription: 极速工程在获得授权后读取下载目录中的工程文件。
   # Notarization runs manually after the build (notarytool + staple),
   # mirroring the BlueyLite ship_release.sh flow.
   notarize: false
@@ -214,11 +214,11 @@ linux:
   # lone 1024px PNG is not indexed by GNOME's hicolor theme on Ubuntu 24.04.
   icon: build/icon.svg
   category: Utility
-  executableName: openmausbot
-  synopsis: Your own team of AI bots, in a chat app
-  description: A local-first chat app for running a team of AI agents.
-  maintainer: Milind Soni <46266943+milind-soni@users.noreply.github.com>
-  vendor: OpenMausBot
+  executableName: rapid-engineering
+  synopsis: 纯本地硬件工程 AI Agent 桌面应用
+  description: 极速工程：把一句话硬件需求转化为可编辑、可验证、可下单的嘉立创 EDA 专业版工程。
+  maintainer: Rapid-Engineering Contributors
+  vendor: Rapid-Engineering
   syncDesktopName: true
   # The reviewed x64 CLI runtime is staged before packaging and remains
   # outside ASAR so executable modes and adjacent sidecars are preserved.
@@ -235,9 +235,9 @@ linux:
       to: openmausbot-browser.apparmor
   desktop:
     entry:
-      Name: OpenMausBot
-      Comment: Your own team of AI bots, in a chat app
-      Keywords: AI;Agents;Chat;Productivity;
+      Name: 极速工程
+      Comment: 纯本地硬件工程 AI Agent 桌面应用
+      Keywords: Hardware;EDA;JLCEDA;AI;Agents;
 
 deb:
   packageCategory: utils

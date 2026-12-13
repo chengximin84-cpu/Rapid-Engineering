@@ -1,4 +1,4 @@
-# OpenMausBot agent notes
+# 极速工程（Rapid-Engineering）Agent 开发说明
 
 Before claiming a server or conversation change works, follow
 [`docs/verification/README.md`](docs/verification/README.md). Always launch an

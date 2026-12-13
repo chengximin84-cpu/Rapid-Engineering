@@ -1,49 +1,47 @@
-name: Bug report
-description: Something is broken
+name: 问题反馈（Bug Report）
+description: 反馈极速工程中的异常、崩溃或功能不符合预期的问题
 labels: [bug]
 body:
   - type: checkboxes
     attributes:
-      label: Before filing
+      label: 提交前确认
       options:
-        - label: I searched existing issues and this isn't a duplicate
+        - label: 我已检索过现有 Issue，确认未重复提交
           required: true
   - type: dropdown
     attributes:
-      label: Area
+      label: 涉及模块
       options:
-        - Chat UI (src/)
-        - Harness server / API (server/)
-        - Provider drivers (claude / codex / grok build / acp)
-        - Computer use (cloud box / local)
-        - Connected apps (Composio)
-        - Desktop shell / packaging (electron/)
-        - Docs
-        - Not sure
+        - 界面与本地化 (src/)
+        - 本地服务与接口 (server/)
+        - 硬件工程 6 角色预设与协同
+        - 验收案例归档与追问
+        - 嘉立创 EDA 面板与 lceda-mcp
+        - 模型引擎与 API Key 配置
+        - Electron 桌面端 (electron/)
+        - 文档
+        - 不确定
     validations:
       required: true
   - type: textarea
     attributes:
-      label: What happened
-      description: What did you do, what did you expect, what happened instead?
+      label: 复现步骤与现象
+      description: 请说明操作步骤、预期结果以及实际发生的现象
       placeholder: |
-        1. Opened the Computer panel on a fresh bot
-        2. Expected the box to provision
-        3. Got a spinner forever; the server log says …
+        1. 启动极速工程并进入「需求澄清工程师」对话
+        2. 预期行为：...
+        3. 实际现象：...
     validations:
       required: true
   - type: input
     attributes:
-      label: Version and install
-      description: App version (About / release tag) and whether you run the .dmg or from source
-      placeholder: v0.1.3 dmg · macOS 15.5
+      label: 运行环境与版本
+      description: 操作系统、Node 版本与源码 commit / 发行版本
+      placeholder: Windows 11 · Node 24 · main
     validations:
       required: true
   - type: textarea
     attributes:
-      label: Logs
-      description: >-
-        Anything from the terminal running `pnpm dev:server`, or the per-thread
-        event logs in `~/.openmausbot/events/`. Redact anything that looks like
-        a key or token before pasting.
+      label: 相关日志
+      description: 请粘贴终端报错或服务端日志（粘贴前请务必脱敏，移除所有 API Key 或个人路径）
       render: text
