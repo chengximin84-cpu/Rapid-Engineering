@@ -1,0 +1,8 @@
+{
+  "name": "@openmausbot/lceda-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "MCP stdio server that exposes the local lceda-pro CLI to JLCEDA bots.",
+  "bin": { "lceda-mcp": "./server.mjs" }
+}

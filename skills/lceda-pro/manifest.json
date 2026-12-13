@@ -1,0 +1,19 @@
+{
+  "id": "lceda-pro",
+  "name": "嘉立创EDA 专业版",
+  "version": "0.1.0",
+  "description": "Operate a local JLCEDA Pro project through the lceda-pro CLI: bridge check, sessions, controlled JS, format validation.",
+  "defaultEnabled": true,
+  "triggerTerms": [
+    "嘉立创",
+    "立创EDA",
+    "lceda",
+    "lceda-pro",
+    "原理图",
+    "PCB",
+    "BOM",
+    "DRC",
+    "封装"
+  ],
+  "requiredCapabilities": []
+}
