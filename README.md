@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/assets/logo.png" alt="极速工程 Logo" width="128" />
+
 # 极速工程（Rapid-Engineering）
 
 **纯本地硬件工程 AI Agent 桌面应用：把一句话硬件需求，变成可编辑、可验证、可增量修改、可下单的嘉立创 EDA 专业版工程（`.eprj3`）。**

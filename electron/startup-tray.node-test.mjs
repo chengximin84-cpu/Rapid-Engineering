@@ -161,7 +161,7 @@ test("the tray's menu and the startup screen speak the app's language, and the t
   assert.match(html, /<title>极速工程<\/title>/);
   assert.match(html, /<h1>极速工程<\/h1>/);
   assert.doesNotMatch(html, /OpenMausBot/);
-  assert.doesNotMatch(html, /<img\b/);
+  assert.match(html, /<img src="data:image\/png;base64,/);
   assert.match(startupScreenHtml(iconPath), /<html lang="en">.*<button aria-label="Close"/s);
 });
 
