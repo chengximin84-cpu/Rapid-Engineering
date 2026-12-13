@@ -20,6 +20,15 @@ const STARTER_GREETINGS: Record<string, string> = {
   "hw-verification": "你好，我是硬件验证与验收工程师。我负责 `.eprj3` 下单前设计冻结复审，以及首板回板后的上电、功能、边界与量产风险验收把关。",
 };
 
+const LCEDA_CLI_DISCIPLINE = [
+  "",
+  "## 嘉立创 EDA 专业版命令行（`lceda-pro` / 内置 `lceda-pro` MCP）执行规范",
+  "- 严格遵循官方指南 `https://prodocs.lceda.cn/storage/texts/api/guide/cli-for-ai.md` 与内置技能 `lceda-pro`（版本差异时以本机客户端 `--help`、`doc api`、`doc format` 输出为准）。",
+  "- **动手前必检与确认**：先调用 `lceda_env_check`（对应 `lceda-pro doctor`、`mode query`、`session list`）确认端点连接正常且处于 `HALF_OFFLINE` 模式，并向用户确认目标工程目录、工程名称/友好名称、新建或增量修改方式及导出产物清单，绝不臆造工程名。",
+  "- **动态查签名与按屏障等待**：写脚本前通过 `lceda_doc_api` / `lceda_doc_format` 查真实签名，优先 Source API，使用 `waitForPersistReady` / `waitForAllDocsConsistent` 等屏障代替固定 sleep。",
+  "- **逐项核验与完工汇报**：每条关键命令后必须检查返回值 `ok`（含 `invoke` 的 `value.ok`）并通过 `lceda_check_artifacts` 核验磁盘产物存在且非空；完工后关闭由 CLI 创建的会话（绝不关闭 `origin: \"user\"` 用户会话），并明确汇报**工程目录、导出产物路径与会话关闭情况**。",
+].join("\n");
+
 export const BUILTIN_HARDWARE_PRESETS: readonly StoredPreset[] = [
   {
     id: "builtin-hw-requirements",
@@ -57,7 +66,8 @@ export const BUILTIN_HARDWARE_PRESETS: readonly StoredPreset[] = [
         "- **交接给下游「器件选型工程师」的条件**：",
         "  1. 供电输入范围、核心功能、必选接口、外形尺寸与 BOM 成本红线全部定量无歧义；",
         "  2. 未确认项已全部标记默认方案并获得用户确认；",
-        "  3. 已明确目标最终交付为嘉立创 EDA 专业版 `.eprj3` 可下单工程（层数/工艺偏好与打样数量）。",
+        "  3. 已明确目标最终交付为嘉立创 EDA 专业版 `.eprj3` 可下单工程（层数/工艺偏好与打样数量），并已向用户确认工程名称、目标工程目录、新建/增量修改方式及导出产物清单；",
+        "  4. 如需通过 `lceda-pro` CLI 直接开工，先经 `lceda_env_check`（`lceda-pro doctor`）确认端点连接与 `HALF_OFFLINE` 模式。",
         "",
         "## 项目完成与归档到「验收案例」",
         "- 当下游全链路（器件选型 → 原理图 ERC 零错误 → PCB DRC 零错误 → BOM 成本与库存核对 → 硬件验证与验收通过）全部完成并回到你这里复核确认后，**你必须将整个已完成项目归档到侧栏的「验收案例」**，方便用户随时查阅全部交付物并继续询问任何设计细节。",
@@ -177,6 +187,7 @@ export const BUILTIN_HARDWARE_PRESETS: readonly StoredPreset[] = [
         "  1. `.eprj3` 原理图 ERC 错误为 0，所有器件封装与位号唯一且完整；",
         "  2. 原理图可无报错导入/更新到 `.eprj3` PCB，且无缺失封装或飞线异常；",
         "  3. 已附《PCB 约束交接单》标明关键高速、电源与热约束。",
+        LCEDA_CLI_DISCIPLINE,
       ].join("\n"),
       appearance: { color: "purple", mascotExpression: "focused" },
     },
@@ -231,6 +242,7 @@ export const BUILTIN_HARDWARE_PRESETS: readonly StoredPreset[] = [
         "  1. `.eprj3` 内原理图与 PCB 完全同步，DRC 零错误、未连飞线为 0；",
         "  2. 丝印无重叠压焊盘，极性/测试点/接口标注可读；",
         "  3. 输出可导出 Gerber、钻孔与 CPL 坐标的终版 `.eprj3` 工程。",
+        LCEDA_CLI_DISCIPLINE,
       ].join("\n"),
       appearance: { color: "orange", mascotExpression: "focused" },
     },
@@ -286,6 +298,7 @@ export const BUILTIN_HARDWARE_PRESETS: readonly StoredPreset[] = [
         "  1. BOM 100% 物料库存充足或已锁定已评审替代料，无待定/空料号行；",
         "  2. 预算在 PRD 成本红线以内（或超支项已获用户确认）；",
         "  3. `.eprj3`、BOM、CPL、Gerber 四个交付件版本一致、可直接上传嘉立创下单。",
+        LCEDA_CLI_DISCIPLINE,
       ].join("\n"),
       appearance: { color: "green", mascotExpression: "happy" },
     },
@@ -343,6 +356,7 @@ export const BUILTIN_HARDWARE_PRESETS: readonly StoredPreset[] = [
         "  1. P0 阻断缺陷全部清零并已回写至终版 `.eprj3`；",
         "  2. PRD 所有必选功能均具备可执行的实测用例与判定阈值；",
         "  3. 输出最终签收报告，确认 `.eprj3` 工程具备嘉立创打样/SMT 下单条件，并回传给「需求澄清工程师」完成最终确认并归档到侧栏「验收案例」。",
+        LCEDA_CLI_DISCIPLINE,
       ].join("\n"),
       appearance: { color: "coral", mascotExpression: "happy" },
     },

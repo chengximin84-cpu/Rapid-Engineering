@@ -41,8 +41,8 @@ jobs:
       - name: Run Electron splash & tray tests
         run: node --test electron/startup-tray.node-test.mjs
 
-      - name: Run hardware presets & acceptance cases tests
-        run: corepack pnpm exec vitest run server/presets.test.ts server/acceptance-cases.test.ts
+      - name: Run hardware presets, lceda bootstrap & acceptance cases tests
+        run: corepack pnpm exec vitest run server/presets.test.ts server/jlc/bootstrap.test.ts server/acceptance-cases.test.ts
 
       - name: Build production bundle
         run: corepack pnpm build

@@ -282,6 +282,7 @@ export function verificationServerEnvironment(parentEnv: NodeJS.ProcessEnv, data
   if (parentEnv.OMB_DEV_TRUST_LOCAL_BROWSER !== "0") childEnv.OMB_DEV_TRUST_LOCAL_BROWSER = "1";
   // Keep generic verification fixtures at a single starter bot unless a test asks for the hardware starter team.
   childEnv.OMB_SKIP_HARDWARE_STARTERS = parentEnv.OMB_SKIP_HARDWARE_STARTERS ?? "1";
+  childEnv.OMB_SKIP_BUILTIN_LCEDA_MCP = parentEnv.OMB_SKIP_BUILTIN_LCEDA_MCP ?? "1";
   // Desktop mode: the owner capability the app would hand the server.
   if (parentEnv.OMB_TEST_DESKTOP_OWNER_TOKEN) {
     childEnv.OMB_TEST_DESKTOP_OWNER_TOKEN = parentEnv.OMB_TEST_DESKTOP_OWNER_TOKEN;

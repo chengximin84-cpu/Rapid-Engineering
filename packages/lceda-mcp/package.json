@@ -1,5 +1,5 @@
 {
-  "name": "@openmausbot/lceda-mcp",
+  "name": "@rapid-engineering/lceda-mcp",
   "version": "0.1.0",
   "private": true,
   "type": "module",

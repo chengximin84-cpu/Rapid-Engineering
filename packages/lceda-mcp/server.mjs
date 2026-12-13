@@ -4,7 +4,10 @@ import { createInterface } from 'node:readline';
 import {
   activate,
   closeSession,
+  docApi,
+  docFormat,
   doctor,
+  inspectArtifact,
   invoke,
   modeQuery,
   openEditor,
@@ -93,18 +96,105 @@ const TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: 'lceda_doc_api',
+    description:
+      '动态查询本机已安装嘉立创EDA专业版的 eda 扩展 API 文档（lceda-pro doc api）。按关键词 search 或按 className/methodName 精确查询，避免凭记忆猜签名。search 与 className 不要同时传入。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        search: { type: 'string', description: '按关键词搜索类与方法（不可与 className 同时使用）。' },
+        className: { type: 'string', description: '精确类名，例如 SCH_SourceDocument。' },
+        methodName: { type: 'string', description: '配合 className 使用的精确方法名，例如 waitForPersistReady。' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'lceda_doc_format',
+    description:
+      '动态查询本机已安装嘉立创EDA专业版的工程文件格式规范（lceda-pro doc format）。按关键词 search 或按 className 查询，search 与 className 不要同时传入。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        search: { type: 'string', description: '按关键词搜索格式类型（不可与 className 同时使用）。' },
+        className: { type: 'string', description: '精确格式类型名。' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'lceda_check_artifacts',
+    description:
+      '核验磁盘产物是否真实存在且非空，返回每个路径的 exists、isDirectory、size（字节）与 mtime，供关键命令后验收与最终汇报。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        paths: {
+          type: 'array',
+          items: { type: 'string' },
+          description: '需要检查的文件或目录路径列表。',
+        },
+        minBytes: { type: 'number', description: '最小字节数阈值（仅对文件有效），默认 1。' },
+      },
+      required: ['paths'],
+      additionalProperties: false,
+    },
+  },
 ];
 
 async function envCheck() {
-  const [health, mode, sessions] = await Promise.all([doctor(), modeQuery(), sessionList()]);
+  const health = await doctor();
+  const healthValue = health.ok && health.value && typeof health.value === 'object' ? health.value : {};
+  let mode = null;
+  let sessions = [];
+  let modeOk = false;
+  let sessionListOk = false;
+  try {
+    const modeRun = await modeQuery();
+    modeOk = Boolean(modeRun.ok);
+    if (modeRun.ok && modeRun.value && typeof modeRun.value === 'object') {
+      mode = modeRun.value.mode ?? null;
+    }
+  } catch {
+    // Keep doctor output visible even if mode query fails before client starts.
+  }
+  try {
+    const sessionRun = await sessionList();
+    sessionListOk = Boolean(sessionRun.ok);
+    if (sessionRun.ok && Array.isArray(sessionRun.value)) {
+      sessions = sessionRun.value;
+    }
+  } catch {
+    // Keep doctor output visible even if session listing fails before client starts.
+  }
   return {
-    endpoint: health.value?.endpoint ?? null,
-    connected: Boolean(health.value?.connected),
-    versionMatch: Boolean(health.value?.versionMatch),
-    bridgeVersion: health.value?.bridgeVersion ?? null,
-    mode: mode.value?.mode ?? null,
-    halfOffline: mode.value?.mode === 'HALF_OFFLINE',
-    sessions: unwrap(sessions) ?? [],
+    ok: Boolean(health.ok),
+    doctorOk: Boolean(health.ok),
+    endpoint: healthValue.endpoint ?? null,
+    connected: Boolean(healthValue.connected),
+    versionMatch: healthValue.versionMatch ?? null,
+    bridgeVersion: healthValue.bridgeVersion ?? null,
+    modeOk,
+    mode,
+    halfOffline: mode === 'HALF_OFFLINE',
+    sessionListOk,
+    sessions,
+  };
+}
+
+async function checkArtifacts(paths, minBytes = 1) {
+  if (!Array.isArray(paths) || paths.length === 0) {
+    throw Object.assign(new Error('paths 必须是非空路径数组'), { code: 'BAD_ARGUMENT' });
+  }
+  const threshold = Number.isFinite(minBytes) && minBytes >= 0 ? minBytes : 1;
+  const items = await Promise.all(paths.map((p) => inspectArtifact(String(p))));
+  const missing = items.filter((item) => !item.exists || (!item.isDirectory && item.size < threshold));
+  return {
+    ok: missing.length === 0,
+    checked: items.length,
+    missingCount: missing.length,
+    items,
   };
 }
 
@@ -148,6 +238,23 @@ async function callTool(name, args = {}) {
         lenient: args.lenient === true,
         maxProblems: typeof args.maxProblems === 'number' ? args.maxProblems : undefined,
       });
+    case 'lceda_doc_api':
+      return unwrap(
+        await docApi({
+          search: typeof args.search === 'string' && args.search.trim() ? args.search.trim() : undefined,
+          className: typeof args.className === 'string' && args.className.trim() ? args.className.trim() : undefined,
+          methodName: typeof args.methodName === 'string' && args.methodName.trim() ? args.methodName.trim() : undefined,
+        }),
+      );
+    case 'lceda_doc_format':
+      return unwrap(
+        await docFormat({
+          search: typeof args.search === 'string' && args.search.trim() ? args.search.trim() : undefined,
+          className: typeof args.className === 'string' && args.className.trim() ? args.className.trim() : undefined,
+        }),
+      );
+    case 'lceda_check_artifacts':
+      return checkArtifacts(args.paths, typeof args.minBytes === 'number' ? args.minBytes : 1);
     default:
       throw Object.assign(new Error(`未知工具：${name}`), { code: 'UNKNOWN_TOOL' });
   }

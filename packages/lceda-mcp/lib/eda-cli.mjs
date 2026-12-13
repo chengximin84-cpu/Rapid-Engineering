@@ -209,20 +209,41 @@ export function unwrapInvoke(run) {
   return value;
 }
 
-export async function validateFile(filePath, options = {}) {
+export function validateFile(filePath, options = {}) {
   const args = ['format', 'validate', '--file', toPosix(filePath)];
   if (options.lenient) args.push('--lenient');
   if (options.maxProblems !== undefined) args.push('--max-problems', String(options.maxProblems));
 
-  const run = await runCli(args, options);
-  unwrap(run);
+  return runCli(args, options).then((run) => {
+    unwrap(run);
+    const value = run.value;
+    if (value && value.ok === false) {
+      const count = value.problems?.length ?? 0;
+      throw new CliError(`format validation failed with ${count} problem(s)`, 'FORMAT_INVALID', run);
+    }
+    return value;
+  });
+}
 
-  const value = run.value;
-  if (value && value.ok === false) {
-    const count = value.problems?.length ?? 0;
-    throw new CliError(`format validation failed with ${count} problem(s)`, 'FORMAT_INVALID', run);
+export function docApi(query = {}, options = {}) {
+  const args = ['doc', 'api'];
+  if (query.search) {
+    args.push('--search', String(query.search));
+  } else {
+    if (query.className) args.push('--class-name', String(query.className));
+    if (query.methodName) args.push('--method-name', String(query.methodName));
   }
-  return value;
+  return runCli(args, options);
+}
+
+export function docFormat(query = {}, options = {}) {
+  const args = ['doc', 'format'];
+  if (query.search) {
+    args.push('--search', String(query.search));
+  } else if (query.className) {
+    args.push('--class-name', String(query.className));
+  }
+  return runCli(args, options);
 }
 
 /**
