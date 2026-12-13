@@ -7,7 +7,6 @@ import path from "node:path";
 import nativeText from "./native-text.cjs";
 import { onboardingHints } from "./onboarding-record.mjs";
 import { DEFAULT_TALK_KEY, isTalkKey } from "./talk-keys.mjs";
-import { createUpdatesConsent, parseUpdatesConsent, registerUpdatesConsent } from "./updates-consent.mjs";
 import { accountFullName } from "./system-name.mjs";
 
 export { DESKTOP_PORTS } from "./desktop-ports.mjs";
@@ -62,7 +61,6 @@ const parseChat = value => value && typeof value === "object" && typeof value.bo
 function parse(raw) {
   const record = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
   const seen = Array.isArray(record.seen) ? [...DESKTOP_NOTICES.filter(id => record.seen.includes(id)), ...keptAnnouncements(record.seen)] : [];
-  const updatesConsent = parseUpdatesConsent(record.updatesConsent);
   const quickAsks = record.quickAsks && typeof record.quickAsks === "object" && !Array.isArray(record.quickAsks)
     ? Object.fromEntries(Object.entries(record.quickAsks).flatMap(([server, chat]) => { const parsed = parseChat(chat); return parsed ? [[server, parsed]] : []; }))
     : {};
@@ -74,7 +72,6 @@ function parse(raw) {
     ...(typeof record.activeDay === "string" && LOCAL_DAY.test(record.activeDay) ? { activeDay: record.activeDay } : {}),
     ...(isLanguage(record.language) ? { language: record.language } : {}),
     ...(typeof record.installId === "string" && INSTALL_ID.test(record.installId) ? { installId: record.installId } : {}),
-    ...(updatesConsent ? { updatesConsent } : {}),
     ...(typeof record.talkShortcut === "boolean" ? { talkShortcut: record.talkShortcut } : {}),
     ...(isTalkKey(record.talkKey) ? { talkKey: record.talkKey } : {}),
     ...(typeof record.railHidden === "boolean" ? { railHidden: record.railHidden } : {}),
@@ -175,13 +172,6 @@ export function createDesktopPrefs({ read, write }) {
       save({ ...saved, installId });
       return installId;
     },
-    updatesConsent: () => current().updatesConsent ?? null,
-    setUpdatesConsent(value) {
-      const updatesConsent = parseUpdatesConsent(value);
-      if (!updatesConsent) return false;
-      save({ ...current(), updatesConsent });
-      return true;
-    },
     talkShortcut: () => current().talkShortcut ?? true,
     setTalkShortcut(enabled) { save({ ...current(), talkShortcut: enabled === true }); },
     talkKey: () => current().talkKey ?? DEFAULT_TALK_KEY,
@@ -231,7 +221,7 @@ export function createDesktopPrefs({ read, write }) {
  * `silenced()`: this run sends no analytics whatever the switch says (launch-analytics.mjs analyticsSilenced).
  * `analyticsChosen()`: this computer's page saved the usage-data choice.
  */
-export function registerDesktopPrefs({ prefs: given, ipcMain, read, write, page, cloudOffered, cloudAccount, localConfig = () => null, languageChanged = () => {}, onLanguage = () => {}, onShown = () => {}, frame = null, silenced = () => false, analyticsChosen = () => {}, now = Date.now, systemName = accountFullName }) {
+export function registerDesktopPrefs({ prefs: given, ipcMain, read, write, page, cloudOffered = async () => false, localConfig = () => null, languageChanged = () => {}, onLanguage = () => {}, onShown = () => {}, frame = null, silenced = () => false, analyticsChosen = () => {}, systemName = accountFullName }) {
   let prefs = given ?? null;
   const store = () => prefs ??= createDesktopPrefs({ read, write });
   const from = (channel, pages, handler) => (event, ...args) => {
@@ -295,10 +285,5 @@ export function registerDesktopPrefs({ prefs: given, ipcMain, read, write, page,
     try { frame?.changed(); } catch {}
     return frameState();
   }));
-  if (!cloudAccount) return null;
-  const consent = createUpdatesConsent({ prefs: { installId: () => store().installId(), updatesConsent: () => store().updatesConsent(), setUpdatesConsent: value => store().setUpdatesConsent(value) },
-    account: cloudAccount, available: cloudOffered, now });
-  registerUpdatesConsent({ ipcMain, page, consent });
-  void cloudOffered().then(offered => offered && consent.sync()).catch(() => {});
-  return consent;
+  return null;
 }

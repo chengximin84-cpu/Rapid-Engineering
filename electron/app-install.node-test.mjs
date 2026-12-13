@@ -97,7 +97,7 @@ test("icons: PNG checks, a one-image .ico, and a letter tile", () => {
   assert.deepEqual(pngSize(letterTilePng({ id: L("x"), name: "日本", size: 32 })), { width: 32, height: 32 });
 });
 
-test("macOS: a bundle in ~/Applications/MausBot Apps with its plist, script and icon", async () => {
+test("macOS: a bundle in ~/Applications/极速工程 应用 with its plist, script and icon", async () => {
   const { fs, calls, installer, dir } = mac();
   const result = await installer.installApp({ id: L("notes"), name: "Notes", iconPng: PNG });
   assert.deepEqual(result, { ok: true, app: { id: L("notes"), name: "Notes", path: `${dir}/Notes.app`, desktop: false } });

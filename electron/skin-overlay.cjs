@@ -16,6 +16,7 @@ const SKIN_CHROME = Object.freeze({
   halloween: Object.freeze({ color: "#110d16", symbolColor: "#c2b3cc" }),
   diwali: Object.freeze({ color: "#100d1f", symbolColor: "#cdbfdc" }),
   aurora: Object.freeze({ color: "#0b0c0b", symbolColor: "#b4bab4" }),
+  jlc: Object.freeze({ color: "#ffffff", symbolColor: "#4a473c" }),
 });
 
 const DEFAULT_SKIN = "midnight";
