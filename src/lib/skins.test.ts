@@ -54,7 +54,7 @@ describe("skins", () => {
   it("selects a code-only light or dark palette in every nearest skin", () => {
     for (const id of SKIN_IDS) {
       const body = css.match(new RegExp(`\\[data-skin="${id}"\\]\\s*\\{([^}]*)\\}`))?.[1] ?? "";
-      const scheme = ["atelier", "lagoon", "linen", "daylight", "meadow", "pop"].includes(id) ? "light" : "dark";
+      const scheme = ["atelier", "lagoon", "linen", "daylight", "meadow", "jlc", "pop"].includes(id) ? "light" : "dark";
       expect(body).toContain(`--code-color-scheme: ${scheme};`);
     }
     expect(css).toMatch(/\.chat-md \.shiki\s*\{\s*color-scheme:\s*var\(--code-color-scheme\);\s*\}/);
@@ -69,11 +69,12 @@ describe("skins", () => {
     expect(PRIOR_INSTALL_SKIN).toBe("midnight");
   });
 
-  it("follows the computer between Daylight and Midnight by default", () => {
-    expect(DEFAULT_SKIN_CHOICE).toBe("system");
-    expect(THEME_SKINS).toEqual({ light: "daylight", dark: "midnight" });
-    expect(resolveSkin("system", false)).toBe("daylight");
+  it("follows the computer between JLC and Midnight by default", () => {
+    expect(DEFAULT_SKIN_CHOICE).toBe("jlc");
+    expect(THEME_SKINS).toEqual({ light: "jlc", dark: "midnight" });
+    expect(resolveSkin("system", false)).toBe("jlc");
     expect(resolveSkin("system", true)).toBe("midnight");
+    expect(resolveSkin("jlc", true)).toBe("jlc");
     expect(resolveSkin("meadow", true)).toBe("meadow");
   });
 
@@ -82,11 +83,12 @@ describe("skins", () => {
     expect(css).toMatch(/\[data-skin="meadow"\] \{[^}]*--color-bubble-user-ink: #0f1a13;/);
   });
 
-  it("adds Pop after Meadow with its own inverted bubble and sticker scope", () => {
+  it("adds JLC after Meadow, then Pop with its own inverted bubble and sticker scope", () => {
     expect(SKIN_IDS.slice(0, 9)).toEqual([
       "midnight", "atelier", "foundry", "lagoon", "graphite", "linen", "dusk", "daylight", "meadow",
     ]);
-    expect(SKIN_IDS[9]).toBe("pop");
+    expect(SKIN_IDS[9]).toBe("jlc");
+    expect(SKIN_IDS[10]).toBe("pop");
     expect(css).toMatch(/@scope \(\[data-skin="pop"\]\) to \(\[data-skin\]\)\s*\{\s*\.bg-bubble-user\s*\{/);
     expect(css).toMatch(/@scope \(\[data-skin="pop"\]:not\(\[data-skin-preview\]\)\) to \(\[data-skin\]\)/);
   });
@@ -94,7 +96,7 @@ describe("skins", () => {
   it.each([["halloween", "Halloween"], ["diwali", "Diwali"]] as const)(
     "adds the %s festival skin after Pop, with its atmosphere kept off the picker miniature",
     (id, name) => {
-      expect(SKIN_IDS.slice(10, 12)).toEqual(["halloween", "diwali"]);
+      expect(SKIN_IDS.slice(11, 13)).toEqual(["halloween", "diwali"]);
       expect(SKINS.find((s) => s.id === id)?.name).toBe(name);
       expect(css).toMatch(new RegExp(`@scope \\(\\[data-skin="${id}"\\]:not\\(\\[data-skin-preview\\]\\)\\) to \\(\\[data-skin\\]\\)\\s*\\{\\s*main\\.bg-app\\s*\\{`));
       expect(css).toMatch(new RegExp(`@media \\(prefers-reduced-motion: reduce\\)\\s*\\{\\s*\\[data-skin="${id}"\\] main\\.bg-app::before`));

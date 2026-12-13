@@ -7,7 +7,6 @@ import { t } from "@/lib/i18n";
 import { mcpServersForBot, mcpServersOfBot, mcpSwitch, useMcpServers } from "@/lib/mcp-servers";
 import { fetchMemoryOverview, markMemoryReviewed, MEMORY_INDEX, saveMemoryDoc, saveThreadNotes, type LendingReview } from "@/lib/memory";
 import { shortPath } from "@/lib/short-path";
-import { isPlaceId } from "@/lib/place-chat";
 import { ApiError, type Bot } from "@/state/store";
 import { useDesktopCapabilities } from "../DesktopCapabilities";
 import { connectAppFromBot } from "../AppGrantPrompt";
@@ -25,7 +24,6 @@ import { RoutinesPage } from "./Routines";
 import { SettingsPage } from "./SettingsPage";
 import { MemoryText } from "./MemoryText";
 import { LendingReviewNotice } from "../bot-settings/MemorySection";
-import { useTeamMemoryEntries } from "../conversation-share/conversation-share";
 import type { SettingPopupId, SimplePageId } from "./page-registry";
 import { BotSwitch, buttonCls, Card, ItemRow, LinkRow, NoteRow, RadioRow, RowIcon, rowCls, RowText, SwitchRow, TextRow, TrashButton } from "./rows";
 import { useMemoryDoc } from "./use-memory-doc";
@@ -47,8 +45,7 @@ function errorText(error: unknown, fallback: string): string {
 export function AppsPage({ bot, derived }: PageContext) {
   const dispatch = useStoreDispatch();
   const apps = useBotApps(bot);
-  const placed = isPlaceId(bot.id);
-  const { servers: allServers, error: mcpError } = useMcpServers(!placed);
+  const { servers: allServers, error: mcpError } = useMcpServers(true);
   const { patch, canUseConnectedApps } = derived;
   const servers = allServers ? mcpServersOfBot(allServers, bot.id) : [];
   const mounted = new Set(mcpServersForBot(servers, bot.mcpServers, bot.id).map((server) => server.name));
@@ -112,7 +109,7 @@ export function AppsPage({ bot, derived }: PageContext) {
           ))}
         </Card>
       )}
-      {!placed && <Card>
+      <Card>
         <LinkRow
           data-panel-link="add-app"
           icon={Plus}
@@ -120,7 +117,7 @@ export function AppsPage({ bot, derived }: PageContext) {
         >
           {t("botPanel.apps.connectAnother")}
         </LinkRow>
-      </Card>}
+      </Card>
     </>
   );
 }
@@ -131,7 +128,6 @@ export function AppsPage({ bot, derived }: PageContext) {
 export function MemoryPage({ bot }: PageContext) {
   const memory = useMemoryDoc(bot);
   const memoryOn = bot.memoryEnabled !== false;
-  const teamSaved = useTeamMemoryEntries(bot.id, memory.mine && memoryOn && !bot.defaultBot?.person, memory.docs);
   if (!memoryOn) return <Card><NoteRow>{t("botPanel.library.memoryOff", { name: bot.name })}</NoteRow></Card>;
   if (memory.error) return <Card><NoteRow tone="warn">{t("botPanel.library.memoryError")}</NoteRow></Card>;
   const index = memory.docs?.find((doc) => doc.path === MEMORY_INDEX);
@@ -151,19 +147,6 @@ export function MemoryPage({ bot }: PageContext) {
         <MemoryText key={doc.path} attr={doc.path} label={doc.path.replace(/^memory\//, "").replace(/\.md$/, "")} doc={doc} placeholder={t("memoryPage.empty")}
           save={(text, hash) => saveMemoryDoc(bot.id, doc.path, text, hash, true)} />
       ))}
-      {teamSaved.entries.length > 0 && (
-        <Card>
-          {teamSaved.entries.map((entry) => (
-            <div key={entry.id} data-team-memory-entry={entry.id} className={rowCls}>
-              <div className="min-w-0 flex-1 text-[13px] leading-[1.45] text-ink">
-                {entry.text}
-                {entry.yours && <span className="block text-[12px] text-ink-secondary">{t("teamMemorySave.yours")}</span>}
-              </div>
-              <TrashButton label={t("botPanel.memory.forget")} onClick={() => void teamSaved.remove(entry.id)} />
-            </div>
-          ))}
-        </Card>
-      )}
     </div>
   );
 }
@@ -200,10 +183,7 @@ export function SkillsPage({ bot }: PageContext) {
   const dispatch = useStoreDispatch();
   const skills = useManagedSkills(bot);
   const { source, setSource, importing, imported, submit, canPick } = useSkillImport(bot.id, skills, t("botPanel.skills.importFailed"));
-  // A bot of another place: its place's library and saved workflows are on its place's page; this computer's are not its.
-  // Nor are the person's other bots there, so no skill goes on or comes off all of them from here.
-  const placed = isPlaceId(bot.id);
-  const skillBurger = useFeature("skillBurger") && !placed;
+  const skillBurger = useFeature("skillBurger");
   const own = skills.skills.filter((skill) => skill.origin !== "project" && !isBurgerSource(skill.source));
   const project = skills.skills.filter((skill) => skill.origin === "project");
 
@@ -246,14 +226,14 @@ export function SkillsPage({ bot }: PageContext) {
             disabled={Boolean(skills.working)}
             onChange={() => void skills.toggle(skill)}
             extra={skill.origin === "imported" || skill.origin === "native" ? undefined : <>
-              {!placed && canUseOnAllBots(skill) && (
+              {canUseOnAllBots(skill) && (
                 <button type="button" data-panel-action={`all-bots-skill:${skill.name}`} aria-label={t("skills.allBots.useName", { name: skill.name })} title={t("skills.allBots.use")}
                   disabled={Boolean(skills.working)} onClick={() => void skills.putOnAllBots(skill)}
                   className="flex size-7 shrink-0 items-center justify-center rounded-lg text-ink-tertiary hover:bg-ink/[0.05] hover:text-ink disabled:cursor-not-allowed disabled:opacity-50">
                   <Users size={15} />
                 </button>
               )}
-              {!(placed && onAllBots(skill)) && <TrashButton data-panel-action={`remove-skill:${skill.name}`} label={t("botPanel.skills.remove", { name: skill.name })} disabled={Boolean(skills.working)} onClick={() => void remove(skill)} />}
+              <TrashButton data-panel-action={`remove-skill:${skill.name}`} label={t("botPanel.skills.remove", { name: skill.name })} disabled={Boolean(skills.working)} onClick={() => void remove(skill)} />
             </>}
           />
         ))}
@@ -267,7 +247,7 @@ export function SkillsPage({ bot }: PageContext) {
           ))}
         </Card>
       )}
-      {!placed && <OrgSkillsCard bot={bot} onAdded={() => void skills.refresh()} />}
+      <OrgSkillsCard bot={bot} onAdded={() => void skills.refresh()} />
       <Card>
         <TextRow
           data-panel-form="skill-import"
@@ -285,7 +265,7 @@ export function SkillsPage({ bot }: PageContext) {
           </LinkRow>
         )}
         {imported?.map((line) => <NoteRow key={line}>{line}</NoteRow>)}
-        {!placed && <LinkRow data-panel-link="browse-skills" onClick={browse}>{t("skillsFinder.openManager")}</LinkRow>}
+        <LinkRow data-panel-link="browse-skills" onClick={browse}>{t("skillsFinder.openManager")}</LinkRow>
       </Card>
       {skills.reviewing && (
         <SkillReviewDialog

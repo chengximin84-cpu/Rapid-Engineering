@@ -78,12 +78,6 @@ describe("dragging a list row onto the tiles", () => {
     expect(order()).toEqual(["main", "bea", "pin0", "pin1"]);
   });
 
-  it("refuses a bot from another place, and a bot already on a tile", () => {
-    grid(pins);
-    fire(tileEl("pin0"), "drop", transfer(ROW_TYPE, "cloud:scout"));
-    fire(tileEl("pin0"), "drop", transfer(ROW_TYPE, "pin1"));
-    expect(dispatch).not.toHaveBeenCalled();
-  });
 
   it("takes no drop where pins cannot change", () => {
     grid(pins, false);

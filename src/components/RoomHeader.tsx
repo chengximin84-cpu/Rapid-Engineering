@@ -7,7 +7,6 @@ import { roomContextWarnings } from "@/lib/context-warning";
 import { effectiveDefaultResponder, jevRoomRoutingOn } from "@/lib/group-routing";
 import { t } from "@/lib/i18n";
 import { normalizeState } from "@/lib/mascot";
-import { effectivePlace, placeLabelKey } from "@/lib/place";
 import { openRoomPanel } from "@/lib/room-panel";
 import { chosenResponder, responderChoice, responderTitle } from "@/lib/room-responder";
 import { busyPlaceOf, roomSpeakerIds } from "@/lib/room-threads";
@@ -20,15 +19,12 @@ import { RoomContextBadge } from "./ContextWarning";
 import { ConversationTurnLimit } from "./ConversationTurnLimit";
 import { useCaptionChrome } from "./DesktopCapabilities";
 import { ExportTranscriptMenu } from "./ExportTranscriptMenu";
-import { RoomHeaderCallButton } from "./GroupCallView";
 import { GroupUsageChip } from "./GroupUsageChip";
 import { PinnedMessagesMenu, pinnedPreview } from "./PinnedMessagesMenu";
-import { PlaceIcon } from "./PlaceIcon";
 import { roomMemberQueueTitle } from "./RoomQueueList";
 import { RoomWorkingFolderChip } from "./RoomWorkingFolder";
 import { Select } from "./Select";
 import { GroupTaskPicker } from "./TaskPicker";
-import { ThreadPresenceFaces } from "./TeamPresence";
 import { RoomAudienceMark } from "./TeamPrivateChatsLine";
 
 export function DefaultResponderSelect({ group, members }: { group: Group; members: Bot[] }) {
@@ -78,9 +74,6 @@ function memberMauses(group: Group, members: Bot[], placeOf: (entry: RoomQueueEn
     const contextWarning = contextWarnings.find((warning) => warning.bot.id === b.id);
     const busyElsewhere = !busy && speakersElsewhere.has(b.id);
     const held = !group.dm && Boolean(group.holds?.[b.id]);
-    const task = b.tasks?.find((candidate) => candidate.threadId === group.threadId);
-    const effective = busy ? effectivePlace(b, task) : "off";
-    const showPlace = busy && effective !== "off" && effective !== "auto";
     return (
       <span
         key={b.id}
@@ -112,19 +105,7 @@ function memberMauses(group: Group, members: Bot[], placeOf: (entry: RoomQueueEn
           </span>
         )}
         {contextWarning && <RoomContextBadge tokens={formatTokens(contextWarning.tokens)} />}
-        {busy && (
-          showPlace ? (
-            <span
-              className="absolute -right-1 -top-1 flex size-3.5 items-center justify-center rounded-full border border-app bg-accent text-white"
-              role="img"
-              aria-label={t("place.chipAria", { place: t(placeLabelKey(effective)) })}
-            >
-              <PlaceIcon place={effective} size={9} strokeWidth={2.5} aria-hidden="true" />
-            </span>
-          ) : (
-            <span className="absolute -right-0.5 -top-0.5 size-2 rounded-full border border-app bg-accent" />
-          )
-        )}
+        {busy && <span className="absolute -right-0.5 -top-0.5 size-2 rounded-full border border-app bg-accent" />}
       </span>
     );
   });
@@ -210,8 +191,7 @@ export function RoomHeader({
             {group.description && <p className="max-w-full truncate text-[12px] leading-4 text-ink-secondary">{group.description}</p>}
           </div>
           <div data-roomhead-controls className="flex shrink-0 items-center gap-1.5">
-            {!feed && <ThreadPresenceFaces threadId={group.threadId} />}
-            {!feed && pinned}
+              {!feed && pinned}
             <button
               ref={membersTriggerRef}
               type="button"
@@ -259,7 +239,6 @@ export function RoomHeader({
           data-roomhead-controls
           className="flex items-center gap-1.5 @max-3xl/roomhead:ml-auto @max-3xl/roomhead:flex-wrap @max-3xl/roomhead:justify-end"
         >
-          {!feed && <ThreadPresenceFaces threadId={group.threadId} />}
           {!feed && pinned}
           {!feed && <button
             type="button"
@@ -280,7 +259,6 @@ export function RoomHeader({
             isGroup
           />}
           {!feed && <ConversationTurnLimit group={group} />}
-          <RoomHeaderCallButton group={group} members={members} />
           <GroupUsageChip usage={group.usage} />
           {!remoteClient && !group.dm && <RoomWorkingFolderChip group={group} onToggle={onToggleFolder} />}
           {!remoteClient && !group.dm && <DefaultResponderSelect group={group} members={members} />}

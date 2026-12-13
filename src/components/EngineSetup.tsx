@@ -3,6 +3,7 @@ import { AlertTriangle, Check, Copy, Download, ExternalLink, KeyRound, Loader2, 
 import { api, ApiError, type InstanceInfo } from "@/state/store";
 import { useStoreActions, useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { cn } from "@/lib/cn";
+import { openExternalLink } from "@/lib/app-links";
 import { useSignInStarted } from "@/lib/connect-ai-events";
 import { intlLocale, t } from "@/lib/i18n";
 import { localizedEngineCliReason } from "@/lib/engine-cli-reason";
@@ -22,7 +23,6 @@ import { keyEntry, keyForInstance, type KeyId } from "./keys/key-catalog";
 import { openKeySettings } from "./keys/key-focus";
 import { KeyRow, SavedKeyLine } from "./keys/KeyRow";
 import { OllamaStatusLine } from "./OllamaStatusLine";
-import { PaidPlanNotice } from "./PaidPlanNotice";
 import { keyOnlyEngine } from "../../shared/engine-sign-in";
 
 function localizedEngineReason(snapshot: InstanceInfo["snapshot"] | undefined): string | undefined {
@@ -43,7 +43,7 @@ export function needsCli(instance: InstanceInfo | undefined): boolean {
 }
 
 export function serverTerminal(cloudHome: boolean): boolean {
-  return Boolean(window.ogb?.openInstallTerminal) && window.ogb?.remoteClient?.active !== true && !cloudHome;
+  return Boolean(window.ogb?.openInstallTerminal) && !cloudHome;
 }
 
 export function CommandRow({
@@ -390,10 +390,7 @@ function ManagedEngineSetup({ instance, signInOnly, autoStart = false, onDone }:
     }
   });
 
-  const openLink = async (link: string) => {
-    if (window.ogb?.openExternal) await window.ogb.openExternal(link);
-    else window.open(link, "_blank", "noopener,noreferrer");
-  };
+  const openLink = (link: string) => openExternalLink(link);
 
   const signedIn = async () => {
     if (!done.current) {
@@ -753,13 +750,12 @@ export function EngineSetup({
   }
 
   // A Team Cloud member's own Claude sign-in has nothing to install: the server hides install details from members.
-  if ((!install && !(claudeSignIn && instance.ownSignIn)) || instance.snapshot.authenticationUnavailableReason || instance.snapshot.paidPlanRequired || instance.serverKind === "ollama") {
+  if ((!install && !claudeSignIn) || instance.snapshot.authenticationUnavailableReason || instance.serverKind === "ollama") {
     return (
       <div className={cn(!unframed && "rounded-xl border border-hairline/40 bg-control/30 p-3", className)}>
         <div className="text-[13px] font-semibold text-ink">{t("engineSetup.notReady", { name: engineDisplayName(instance) })}</div>
         {instance.snapshot.ollama
           ? <div className="mt-1 flex flex-col items-start gap-2"><OllamaStatusLine status={instance.snapshot.ollama} /><CheckEnginesAgain /></div>
-          : instance.snapshot.paidPlanRequired ? <PaidPlanNotice method={instance.snapshot.paidPlanRequired} />
           : <p className="mt-1 text-[12px] leading-relaxed text-ink-secondary">
               {instance.snapshot.authenticationUnavailableReason ?? localizedEngineReason(instance.snapshot) ?? t("engineSetup.noReason")}
             </p>}
@@ -816,7 +812,7 @@ export function EngineSetup({
           )}
         </>
       ) : claudeSignIn ? (
-        <ClaudeSignIn key={instance.instanceId} instance={instance} own={instance.ownSignIn === true} onStart={signInStarted} />
+        <ClaudeSignIn key={instance.instanceId} instance={instance} own={false} onStart={signInStarted} />
       ) : install?.server && !signInOnly ? (
         <ServerEngineInstall instance={instance} mode="install" command={installCommand} />
       ) : install?.managed ? (

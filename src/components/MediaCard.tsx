@@ -12,7 +12,6 @@ import { appendDraftAttachments } from "@/lib/drafts";
 import { randomUuid } from "@/lib/random-uuid";
 import { ChatBusyContext } from "@/components/MessageActions";
 import { ShimmerPhrase } from "@/components/TurnPresence";
-import { useNow } from "@/lib/cloud-work";
 import { cn } from "@/lib/cn";
 import { useMediaBesideChat } from "@/components/media-pane/open-media";
 import { resolvePreviewQueue, useTranscriptImageQueue } from "@/components/image-preview-queue-context";
@@ -24,6 +23,17 @@ type Row = MediaMessage<TranscriptRow>;
 type Made = Extract<Card, { status: "done" }>;
 
 const TILE_GROUND = "bg-ink/[0.04]";
+
+function useNow(active: boolean, intervalMs: number): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active) return;
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), intervalMs);
+    return () => window.clearInterval(timer);
+  }, [active, intervalMs]);
+  return now;
+}
 
 function makingLabel(card: Card): string {
   return card.tool === "generate_video" ? t("media.makingClip") : card.tool === "edit_image" ? t("media.editingImage") : t("media.makingImage");

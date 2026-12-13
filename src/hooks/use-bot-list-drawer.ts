@@ -5,7 +5,6 @@ export interface DrawerPlace {
   botThread: string | undefined;
   groupThread: string | undefined;
   view: string;
-  pluginsOpen: boolean;
   settingsOpen: boolean;
 }
 
@@ -49,10 +48,7 @@ export function useBotListDrawer(place: DrawerPlace) {
   useEffect(() => {
     leave();
   }, [place.selectedId, place.view, leave]);
-  // Opening the apps page or a bot's settings goes somewhere; closing one (as back does from it) does not.
-  useEffect(() => {
-    if (place.pluginsOpen) leave();
-  }, [place.pluginsOpen, leave]);
+  // Opening a bot's settings goes somewhere; closing one (as back does from it) does not.
   useEffect(() => {
     if (place.settingsOpen) leave();
   }, [place.settingsOpen, leave]);

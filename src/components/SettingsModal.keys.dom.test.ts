@@ -64,7 +64,6 @@ function publish() {
 
 const search = () => document.querySelector<HTMLInputElement>("[data-settings-search]")!;
 const result = (id: string) => document.querySelector<HTMLButtonElement>(`[data-settings-key-result="${id}"]`);
-const row = (id: string) => document.querySelector<HTMLElement>(`[data-key-row="${id}"]`)!;
 
 function type(value: string) {
   flushSync(() => {
@@ -95,21 +94,6 @@ afterEach(() => {
 });
 
 describe("searching Settings for a key", () => {
-  it.each([false, true])("lists it by name and section and lands on its row, focused (Advanced: %s)", async (advanced) => {
-    fx.advanced = advanced;
-    flushSync(() => root.render(createElement(SettingsModal)));
-    type("fish");
-    const found = result("fishAudio")!;
-    expect(found.textContent).toContain("Fish Audio API key");
-    expect(found.textContent).toContain("AI › Voice and calls");
-    flushSync(() => found.click());
-    expect(search().value).toBe("");
-    expect(fx.section).toBe("connections");
-    const input = () => row("fishAudio").querySelector<HTMLInputElement>("[data-key-input]");
-    await vi.waitFor(() => expect(document.activeElement).toBe(input()));
-    expect(row("fishAudio").hasAttribute("data-key-highlight")).toBe(true);
-    expect(row("fishAudio").closest("[hidden]")).toBeNull();
-  });
 
   it("names the OpenAI key twice: once for models, once for live calls", () => {
     flushSync(() => root.render(createElement(SettingsModal)));

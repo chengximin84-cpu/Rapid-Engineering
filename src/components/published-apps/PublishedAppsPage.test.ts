@@ -153,7 +153,7 @@ describe("the Published apps page", () => {
     act(() => button(card(SITE.id), "Preview").click());
     expect(fixture.dispatch.mock.calls.map(([action]) => action)).toEqual([
       { type: "switchTask", botId: "mira", threadId: "ada-chat" },
-      { type: "toggleComputer", open: false }, { type: "toggleSettings", open: false }, { type: "toggleInspector", open: false }, { type: "toggleActivity", open: false }, { type: "toggleNotifications", open: false },
+      { type: "toggleComputer", open: false }, { type: "toggleSettings", open: false }, { type: "toggleInspector", open: false }, { type: "toggleActivity", open: false }, { type: "toggleNotifications", open: false }, { type: "toggleLceda", open: false },
     ]);
     expect(fixture.previews).toEqual([{ url: SITE.url, title: "Bakery order page" }]);
     act(() => button(card(TEAM_ONLY.id), "Preview Staff rota").click());
@@ -246,7 +246,7 @@ describe("apps on the hosting the Cloud plan includes", () => {
   it("says plainly where each app is hosted", async () => {
     apps = [INCLUDED, SITE, PAGE];
     await show();
-    expect([INCLUDED, SITE, PAGE].map((app) => card(app.id).querySelector("[data-app-source]")?.textContent)).toEqual(["Included hosting", "Your Netlify", "MausBot page"]);
+    expect([INCLUDED, SITE, PAGE].map((app) => card(app.id).querySelector("[data-app-source]")?.textContent)).toEqual(["Included hosting", "Your Netlify", "极速工程 page"]);
     expect(card(INCLUDED.id).getAttribute("data-source")).toBe("included");
     expect(card(INCLUDED.id).querySelector("[data-app-access]")?.textContent).toBe("Public");
   });
@@ -265,7 +265,7 @@ describe("apps on the hosting the Cloud plan includes", () => {
     expect(host.querySelector(`[data-published-app="${INCLUDED.id}"]`)).toBeNull();
   });
 
-  it("shows an app MausBot took down as taken down, with nothing to open, preview or copy", async () => {
+  it("shows an app 极速工程 took down as taken down, with nothing to open, preview or copy", async () => {
     apps = [TAKEN_DOWN, NOT_LIVE, FOLDERLESS];
     await show();
     expect(card(TAKEN_DOWN.id).querySelector("[data-app-status]")?.textContent).toBe("Taken down");

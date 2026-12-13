@@ -1,7 +1,6 @@
 import { Fragment, type RefObject } from "react";
 import { Users } from "lucide-react";
 import type { Bot } from "@/state/store";
-import type { TeamPerson } from "@/state/team-people";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { normalizeState } from "@/lib/mascot";
@@ -11,18 +10,16 @@ import { BotAvatar } from "./Avatar";
 import { ComposerMenuRow } from "./ComposerMenuRow";
 import type { MenuMotion } from "./MenuMotion";
 import { MENU_LABEL } from "./menu-recipe";
-import { PersonFace } from "./TeamOwner";
 import { ServiceIcon } from "./ServiceIcon";
 import { DEVS_TAG } from "../../shared/devs-mention";
 
-/** One row of the @ list: a bot, a teammate on a Team Cloud, a connected app the bot may use, a whole department,
- * everyone, or (typed, never offered) the MausBot team (@devs). */
-export type MentionChoice = { id: string; name: string; bot?: Bot; person?: TeamPerson; app?: AppMention; team?: { count: number }; all?: { count: number }; devs?: true };
+/** One row of the local @ list: a bot, a connected app, a department, everyone, or @devs. */
+export type MentionChoice = { id: string; name: string; bot?: Bot; app?: AppMention; team?: { count: number }; all?: { count: number }; devs?: true };
 
-type MentionSection = "people" | "bots" | "apps" | "groups";
-const SECTIONS: readonly MentionSection[] = ["people", "bots", "apps", "groups"];
-const SECTION_LABELS = { people: "composer.mention.people", bots: "composer.mention.bots", apps: "composer.mention.apps", groups: "composer.mention.groups" } as const;
-const sectionOf = (choice: MentionChoice): MentionSection => (choice.person ? "people" : choice.bot ? "bots" : choice.app ? "apps" : "groups");
+type MentionSection = "bots" | "apps" | "groups";
+const SECTIONS: readonly MentionSection[] = ["bots", "apps", "groups"];
+const SECTION_LABELS = { bots: "composer.mention.bots", apps: "composer.mention.apps", groups: "composer.mention.groups" } as const;
+const sectionOf = (choice: MentionChoice): MentionSection => (choice.bot ? "bots" : choice.app ? "apps" : "groups");
 
 /** The @ list in the order it is drawn, People, then Bots, then Apps, then Groups, each keeping its best matches first:
  * the arrow keys and Enter walk this order. */
@@ -40,11 +37,6 @@ export function unmatchedMention(query: string | undefined, choices: readonly un
 /** Picking a name ends it with a space; a space typed straight after that one is the same space. `at`: where the
  * picked name's space ends, while it ends the text. */
 export const typedSpaceAgain = (text: string, next: string, at: number | null): boolean => at === text.length && next === `${text} `;
-
-/** The @ list's rows for a Team Cloud's teammates. */
-export function teammateChoices(people: readonly TeamPerson[]): MentionChoice[] {
-  return people.map((person) => ({ id: `person:${person.email}`, name: person.name, person }));
-}
 
 /** The composer's @ list, shared by every composer that tags bots. `unmatched`: the name typed when nothing matches it. */
 export function MentionMenu({ listRef, motion, choices, highlight, onPick, onHighlight, className, unmatched }: {
@@ -74,7 +66,7 @@ export function MentionMenu({ listRef, motion, choices, highlight, onPick, onHig
     >
       {choices.map((choice, i) => {
         const section = sectionOf(choice);
-        const description = choice.person ? "" : mentionRowDescription(choice.bot ? { kind: "bot", title: choice.bot.title.trim() || (choice.bot.chiefOfStaff ? t("chat.chiefOfStaff") : "") }
+        const description = mentionRowDescription(choice.bot ? { kind: "bot", title: choice.bot.title.trim() || (choice.bot.chiefOfStaff ? t("chat.chiefOfStaff") : "") }
           : choice.app ? { kind: "app" } : choice.team ? { kind: "team", count: choice.team.count }
             : choice.all ? { kind: "all", count: choice.all.count } : { kind: "everyone" });
         return (
@@ -95,7 +87,7 @@ export function MentionMenu({ listRef, motion, choices, highlight, onPick, onHig
                   size={24}
                   animated={i === highlight}
                 />
-              ) : choice.person ? <PersonFace person={choice.person} size={24} /> : choice.app ? <ServiceIcon card={choice.app.card} className="size-6 rounded-md" /> : (
+              ) : choice.app ? <ServiceIcon card={choice.app.card} className="size-6 rounded-md" /> : (
                 <span className="flex size-6 items-center justify-center rounded-full bg-raised text-ink-secondary">
                   <Users size={14} aria-hidden="true" />
                 </span>

@@ -3,8 +3,6 @@ import { newestWaitingHandoff } from "@/lib/handoff";
 import { openPersonWait, overtakenQuestions, restingOnPerson } from "../../shared/person-wait";
 import { visibleMessages } from "./snapshot-navigation";
 import type { Action, AppState, Bot } from "./store";
-import { openOwnTeamChat, teamChats } from "./team-chats";
-import { teamThreadToOpen } from "./team-side";
 import { openFeedThread, roomFeedShows, type FeedRoom } from "@/lib/room-feed";
 
 interface NotificationThreadOwner extends Partial<FeedRoom> {
@@ -58,14 +56,11 @@ type BotDestination = Pick<NotificationThreadOwner, "id" | "threadId" | "mainThr
 type BotRow = BotDestination & Partial<Pick<Bot, "activity" | "busy" | "messages" | "activeLeafId" | "hasMore" | "switchingTo">>;
 
 function openBotDestination(
-  dispatch: (action: Action) => void,
+  _dispatch: (action: Action) => void,
   bot: BotDestination,
   threadsShown: boolean,
   open: (threadId: string, switchTask: boolean) => void,
 ) {
-  const shared = teamThreadToOpen(bot, teamChats());
-  if (shared) return open(shared, true);
-  if (openOwnTeamChat(dispatch, bot, (threadId) => open(threadId, true))) return;
   const opened = botOpensTo(bot, threadsShown);
   open(opened, opened !== bot.threadId);
 }
@@ -105,7 +100,7 @@ export function openBotRow(
     dispatch({ type: "select", id: bot.id });
     if (messageId) dispatch({ type: "focusMessage", threadId, messageId });
   };
-  const marked = teamChats() ? null : markedThread(bot, threadsShown);
+  const marked = markedThread(bot, threadsShown);
   if (!marked || marked === botOpensTo(bot, threadsShown) || (onScreen && marked === bot.threadId)) openBotDestination(dispatch, bot, threadsShown, open);
   else open(marked, true);
 }

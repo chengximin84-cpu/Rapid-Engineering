@@ -234,26 +234,6 @@ describe("Image generation settings", () => {
     expect(view.textContent).not.toContain("OpenRouter has no model acme/nope-9.");
   });
 
-  it("lists the image models the ModelGo key may call, connects ModelGo from its key row, and says when a model is not on an API it can use", async () => {
-    fixture.api.mockImplementation(async (path: string) => {
-      if (path === "/api/images/test") return { ok: false, reason: "protocol_missing", model: "gpt-image-2" };
-      return path === "/api/images/modelgo-models" ? { source: "modelgo", models: [{ id: "gpt-image-2", name: "gpt-image-2", group: "recommended" }, { id: "minimax-h3-image", name: "minimax-h3-image", group: "more" }] } : {};
-    });
-    const view = await mount({ configured: true, ready: true, connections: { ...OPENROUTER_CONNECTED, modelgo: true }, primary: { provider: "modelgo", model: "gpt-image-2", configured: true }, fallback: null });
-    expect(options("Base provider model")).toEqual([["Recommended", "gpt-image-2"], ["More models", "minimax-h3-image"], ["", "\u0000other"]]);
-    expect(view.querySelector('[data-media-connection="modelgo"]')?.textContent).toContain("Uses your ModelGo connection");
-    await act(async () => { [...view.querySelectorAll("button")].find((item) => item.textContent === "Test")!.click(); });
-    expect(view.textContent).toContain("ModelGo has gpt-image-2, but not on an API MausBot can make images with (it needs ModelGo's OpenAI Images or Gemini API). Pick another model.");
-
-    await act(async () => { root?.unmount(); });
-    container.remove();
-    await mount({ configured: false, ready: false, connections: OPENROUTER_CONNECTED, primary: { provider: "modelgo", model: "gpt-image-2", configured: false }, fallback: null });
-    expect(container.querySelector('a[href^="https://modelgo.ai/"]')?.textContent).toBe("Get a key");
-    await act(async () => { [...container.querySelectorAll("button")].find((button) => button.textContent === "Connect ModelGo")!.click(); });
-    expect(fixture.go).toHaveBeenCalledWith("ai", "ai-keys");
-    await act(async () => { root!.render(createElement(KeyFocusProbe)); });
-    expect(asked).toMatchObject({ row: "modelgo" });
-  });
 
   it("offers no Test before the provider is connected", async () => {
     const view = await mount({ configured: false, ready: false, primary: { provider: "openai", model: "gpt-image-2", configured: false }, fallback: null });

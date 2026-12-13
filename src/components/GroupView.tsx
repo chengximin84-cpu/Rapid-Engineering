@@ -38,7 +38,7 @@ import { isCancelledTranscriptRow } from "../../shared/client-cancel";
 import { roomRetryRequest } from "@/lib/room-retry";
 import { botEngine, failedTurnCause } from "@/lib/failed-turn";
 import { CitationSelectionToolbar } from "./CitationUI";
-import { RoomComposer } from "./bot-access/RoomComposer";
+import { Composer } from "./Composer";
 import { ChatErrorBanner, ChatNotice } from "./ChatErrorBanner";
 import { RoomContextWarnings } from "./ContextWarning"; import { RoomChiefAbsent } from "./RoomChiefAbsent";
 import { ChatFindBar } from "./ChatFindBar";
@@ -51,7 +51,6 @@ import { hasRoutineExecutionTask, RoutineRunCard } from "./RoutineRunCard";
 import { GoalRunCard } from "./GoalRunCard";
 import { ThreadGoals } from "./ThreadGoals";
 import { OptionCard } from "./OptionCard";
-import { GroupCallOverlay } from "./GroupCallView";
 
 import { ApprovalCard } from "./ApprovalCard";
 import { isQuestionCard, QuestionCard } from "./QuestionCard";
@@ -78,7 +77,7 @@ import { dayLabel, localDay } from "@/lib/transcript-derivations";
 import { roomThreadSpeakerId, roomThreadWorking } from "@/lib/room-threads";
 import { RoomQueueList } from "./RoomQueueList";
 import { JumpToLatestButton } from "./JumpToLatestButton";
-import { HandoffChip } from "./HandoffReply"; import { TeammateChip } from "./TeammateChip"; import { RefusedHandoffChip } from "./RefusedHandoffChip"; import { useTeammates } from "@/state/team-people";
+import { HandoffChip } from "./HandoffReply"; import { RefusedHandoffChip } from "./RefusedHandoffChip";
 import { RoomWorkingFolder } from "./RoomWorkingFolder";
 import { RoomBulletin } from "./RoomBulletin";
 import { RoomHeader } from "./RoomHeader";
@@ -90,7 +89,7 @@ export const RoomToolChip = memo(function RoomToolChip({ message, roomId, thread
   const bots = useStoreSelector((s) => s.bots), instances = useStoreSelector((s) => s.instances), dispatch = useStoreDispatch(), store = useStoreRef();
   const tool = message.tool;
   if (!tool) return null;
-  if (message.threadRef) return <ThreadChip message={message} threadId={threadId} />; if (message.relay) return <TeammateChip message={message} />; if (message.handoffRefused) return <RefusedHandoffChip message={message} />;
+  if (message.threadRef) return <ThreadChip message={message} threadId={threadId} />; if (message.handoffRefused) return <RefusedHandoffChip message={message} />;
   if (failedTurnCause(tool.name) !== null) {
     return <FailedTurnRow tool={tool} engine={botEngine(bots.find((b) => b.id === message.from?.botId), instances)} botId={message.from?.botId} messageAt={message.at} />;
   }
@@ -155,7 +154,7 @@ export const Transcript = memo(function Transcript({
   const phone = useMediaQuery(PHONE_LAYOUT);
   const showThreads = useShowThreads();
   const showToolCalls = showToolCallsEnabled(config);
-  const canReact = useCanReact(group.threadId); const teammatePeers = useTeammates().peers;
+  const canReact = useCanReact(group.threadId); const teammatePeers: Parameters<typeof roomAddressees>[3] = [];
   const memberOf = (id?: string) => members.find((b) => b.id === id), speakingNow = roomThreadSpeakerId(group, group.threadId);
   const messages = useLiveTranscriptLayout(group.threadId, saved, transcript, useMemo(() => roomLiveSpeaker(members, speakingNow), [members, speakingNow]));
   const folds = useMemo(() => roomTurnFolds(messages), [messages, locale]);
@@ -626,8 +625,7 @@ export function GroupView({ group, inForkPanel = false, bare = false }: { group:
       )}
 
       <div ref={composerDockRef} className="absolute inset-x-0 bottom-0 z-[2] chat-column-dock">
-      <GroupCallOverlay group={group} members={members} />
-      <RoomComposer
+      <Composer
         key={group.threadId}
         group={group}
         members={members}

@@ -32,13 +32,6 @@ describe("MausAvatar body", () => {
     expect(render({ bodyId: "cursor" })).not.toContain("data-object-body");
   });
 
-  it("moves the cursor onto the engine when it wears a finish, a bot with no body included", () => {
-    for (const material of ["matte", "metallic", "fluffy"] as const) {
-      expect(render({ bodyId: "cursor", material })).toContain('data-object-body="cursor"');
-      expect(renderBot({ mascotMaterial: material })).toContain('data-object-body="cursor"');
-    }
-    expect(render({ material: "matte" }), "a decorative mascot has no body to finish").not.toContain("data-object-body");
-  });
 
   it("paints the cursor in a gradient of its custom colour", () => {
     const stops = (markup: string) => [...markup.matchAll(/stop-color="([^"]+)"/g)].map((m) => m[1]);
@@ -63,25 +56,7 @@ describe("MausAvatar body", () => {
 });
 
 describe("mascot facial feature colors", () => {
-  it.each(["white", "black"] as const)("uses %s for both eyes and mouth on every body type", (mascotFaceColor) => {
-    const ink = mascotFaceColor === "white" ? "#ffffff" : "#000000";
-    for (const mascotBody of ["cursor", "pumpkin", "vampire"] as const) {
-      for (const color of ["green", "chrome"] as const) {
-        const markup = renderBot({ color, mascotBody, mascotFaceColor });
-        expect(markup).toContain(`fill="${ink}"`);
-        expect(markup).toContain(`stroke="${ink}"`);
-        expect(markup).not.toContain('visibility="hidden"');
-      }
-    }
-  });
 
-  it("cuts the features out of the body when no colour is set", () => {
-    expect(renderBot({ color: "chrome", mascotFaceColor: null })).toContain('stroke="#1E2833"');
-    for (const markup of [renderBot({ mascotBody: "ghost" }), renderBot({})]) {
-      expect(markup).toContain("<mask");
-      expect(markup).not.toMatch(/stroke="#(?:ffffff|0d0a10)"/);
-    }
-  });
 
   it("does not paint features over an uploaded image", () => {
     const markup = renderBot({ mascotFaceColor: "black", avatarUrl: "/api/attachments/photo.png", avatarCrop: "circle" });
@@ -118,27 +93,16 @@ describe("BotAvatar's two avatar outcomes", () => {
     expect(markup).not.toContain("radialGradient");
   });
 
-  it("renders the gradient mascot when the crop is mascot, image or not", () => {
-    const markup = renderBot({ avatarUrl: "/api/attachments/cat.webp", avatarCrop: "mascot" });
+  it("renders a solid-color circle when the bot has no custom image", () => {
+    const markup = renderBot({ name: "需求澄清工程师", color: "blue" });
+    expect(markup).toContain("border-radius:50%");
+    expect(markup).toContain("background-color:#377FE6");
     expect(markup).not.toContain("<img");
-    expect(markup).toContain("<svg");
-  });
-
-  it("falls back to the gradient mascot when a flat crop has no valid image", () => {
-    const markup = renderBot({ avatarUrl: undefined, avatarCrop: "circle" });
-    expect(markup).not.toContain("<img");
-    expect(markup).toContain("<svg");
+    expect(markup).not.toContain("<svg");
   });
 });
 
 describe("theme hooks on faces", () => {
-  it("marks a bot's picture, its gradient, carved and object mascots, and leaves a decorative mascot unmarked", () => {
-    expect(renderBot({ avatarUrl: "/api/attachments/a.png", avatarCrop: "circle" })).toMatch(/<span data-avatar="picture" data-avatar-kind="bot"/);
-    expect(renderBot({})).toMatch(/<span data-avatar="mascot" data-avatar-kind="bot"/);
-    expect(renderBot({ mascotBody: "ghost" })).toMatch(/<span data-avatar="mascot" data-avatar-kind="bot"/);
-    expect(renderBot({ mascotBody: "obj-ghost" })).toMatch(/<span data-avatar="mascot" data-avatar-kind="bot"/);
-    expect(render({})).not.toContain("data-avatar");
-  });
 
   it("says which state a bot's custom picture is in, so a theme can show it", () => {
     const picture = (state?: MausAvatarProps["state"]) => renderToStaticMarkup(createElement(BotAvatar, {

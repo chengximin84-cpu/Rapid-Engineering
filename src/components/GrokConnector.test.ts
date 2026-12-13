@@ -58,18 +58,18 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-describe("Settings → Import & export: MausBot MCP", () => {
+describe("Settings → Import & export: 极速工程 MCP", () => {
   it("is off until turned on, then shows the link, its Copy and where to paste it, and turns off", async () => {
     await render();
-    expect(shown()).toContain("MausBot MCP");
-    expect(shown()).toContain("Lets your agents, like Claude Code, Codex, Cursor or Grok Bot, hand tasks to MausBot.");
+    expect(shown()).toContain("极速工程 MCP");
+    expect(shown()).toContain("Lets your agents, like Claude Code, Codex, Cursor or Grok Bot, hand tasks to 极速工程.");
     expect(host.querySelector('input[aria-label="Your MCP link"]')).toBeNull();
     await act(async () => button("Get the link")!.click());
     await tick();
     expect(shown()).toContain("On. The link never changes, so you add it to your agent once.");
     expect(host.querySelector<HTMLInputElement>('input[aria-label="Your MCP link"]')!.value).toBe(LINK);
     expect(button("Copy the link")).toBeDefined();
-    expect(shown()).toContain("claude mcp add --transport http mausbot <your link>");
+    expect(shown()).toContain("add the link as a remote HTTP MCP server");
     await act(async () => button("Turn off")!.click());
     await tick();
     expect(calls.at(-1)).toBe("DELETE /api/setup-import/grok/connector");
@@ -95,7 +95,7 @@ describe("Settings → Import & export: MausBot MCP", () => {
     on = true;
     reach = "connecting";
     await render();
-    expect(shown()).toContain("On, but MausBot can't get online right now, so your agents can't reach it. It keeps trying, and the link stays the same.");
+    expect(shown()).toContain("On, but 极速工程 can't get online right now, so your agents can't reach it. It keeps trying, and the link stays the same.");
     expect(host.querySelector<HTMLInputElement>('input[aria-label="Your MCP link"]')!.value).toBe(LINK);
     expect(button("Use it here")).toBeUndefined();
   });
@@ -104,7 +104,7 @@ describe("Settings → Import & export: MausBot MCP", () => {
     on = true;
     reach = "elsewhere";
     await render();
-    expect(shown()).toContain("Another copy of MausBot is using this link, so what your agents send goes there.");
+    expect(shown()).toContain("Another copy of 极速工程 is using this link, so what your agents send goes there.");
     reach = "connected";
     await act(async () => button("Use it here")!.click());
     await tick();
@@ -152,8 +152,8 @@ describe("Settings → Import & export: MausBot MCP", () => {
     place();
     await render();
     expect(f.api).not.toHaveBeenCalled();
-    expect(shown()).toContain("MausBot MCP");
-    expect(shown()).toContain("Your link comes from the MausBot desktop app on your computer. Open Settings for This computer there, then Import & export.");
+    expect(shown()).toContain("极速工程 MCP");
+    expect(shown()).toContain("Your link comes from the 极速工程 desktop app on your computer. Open Settings for This computer there, then Import & export.");
     expect(host.querySelector("[data-settings-inert]")).not.toBeNull();
   });
 });

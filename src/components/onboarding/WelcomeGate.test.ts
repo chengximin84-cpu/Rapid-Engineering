@@ -1,4 +1,4 @@
-import { createElement, isValidElement, type EffectCallback, type ReactElement, type ReactNode } from "react";
+import { createElement, type EffectCallback, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EMPTY_ONBOARDING, LOCAL_VIEWER, WELCOME_VERSION, type WelcomeViewer } from "@/lib/onboarding";
@@ -131,31 +131,6 @@ describe("who gets the welcome flow", () => {
     expect(gate({ hosted: false, canSave: true, cloudHome: true }).tree).toBeNull();
   });
 
-  it("gives a hosted member a note instead, and nothing that writes the workspace config", async () => {
-    const { tree, html } = gate({ hosted: true, canSave: false });
-    expect(tree?.type).toBe(SharedWorkspaceHint);
-    expect(html).toContain("Your team&#x27;s shared MausBot");
-    expect(html).not.toContain("role=\"dialog\"");
-    fixture.values = [];
-    const hint = render(() => SharedWorkspaceHint({ replay: false, onClose: vi.fn() }));
-    const gotIt = (hint.tree!.props.children as Node[]).flatMap(function all(node): Node[] {
-      if (!isValidElement(node)) return [];
-      const children = (node as Node).props.children;
-      return [node as Node, ...(Array.isArray(children) ? children : [children]).flatMap(all)];
-    }).find((node) => node.type === "button")!;
-    gotIt.props.onClick!();
-    await flush();
-    expect(store.api).not.toHaveBeenCalled();
-    expect(fetch).not.toHaveBeenCalled();
-    expect(localStorage.getItem("omb.onboarding.sharedWorkspaceHint")).toBe("1");
-    fixture.values = [];
-    expect(render(() => SharedWorkspaceHint({ replay: false, onClose: vi.fn() })).html).toBe("");
-    fixture.values = [];
-    expect(render(() => SharedWorkspaceHint({ replay: true, onClose: vi.fn() })).html).toContain("shared MausBot");
-    vi.stubGlobal("localStorage", { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); } });
-    fixture.values = [];
-    expect(render(() => SharedWorkspaceHint({ replay: false, onClose: vi.fn() })).html).toContain("shared MausBot");
-  });
 
   it("never opens the flow for a hosted member, even when the admin has not finished it", () => {
     store.state = { ...store.state, config: {} };
@@ -195,25 +170,7 @@ describe("who gets the welcome flow", () => {
     expect(gate(LOCAL_VIEWER).tree).toBeNull();
   });
 
-  it("steps aside for OMB Cloud opened by the Cloud link, not for a normal visit there", () => {
-    vi.stubGlobal("window", LOCAL_PAGE);
-    store.state = { ...store.state, appSettingsOpen: true, appSettingsSection: "cloudAccount", appSettingsCloudLink: 0 };
-    expect(gate(LOCAL_VIEWER).tree).not.toBeNull();
-    store.state = { ...store.state, appSettingsCloudLink: 1 };
-    expect(gate(LOCAL_VIEWER).tree).toBeNull();
-    store.state = { ...store.state, appSettingsSection: "general" };
-    expect(gate(LOCAL_VIEWER).tree).not.toBeNull();
-    store.state = { ...store.state, appSettingsOpen: false, appSettingsSection: "cloudAccount" };
-    expect(gate(LOCAL_VIEWER).tree).not.toBeNull();
-  });
 
-  it("steps aside while Settings is open on the organization sign-in it offers, and is back after", () => {
-    vi.stubGlobal("window", LOCAL_PAGE);
-    store.state = { ...store.state, appSettingsOpen: true, appSettingsSection: "organization" };
-    expect(gate(LOCAL_VIEWER).tree).toBeNull();
-    store.state = { ...store.state, appSettingsOpen: false };
-    expect(gate(LOCAL_VIEWER).tree?.type).toBe(WelcomeFlow);
-  });
 });
 
 describe("useWelcomeViewer", () => {

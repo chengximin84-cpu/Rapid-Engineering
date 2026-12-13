@@ -26,8 +26,6 @@ export interface OpenAiCompatCustomHeadersSummary {
 export interface ConfigStatus {
   /** The privacy switches in force on this server; absent from older servers, where both are on. */
   privacy?: import("../../shared/privacy").PrivacyStatus;
-  /** The workspace's banner picture (GET /api/workspace/banner), by a version that changes with it; null without one. */
-  workspaceBanner?: import("@/lib/place-banner").BannerSummary | null;
   xai?: SavedKey;
   mistral?: SavedKey;
   minimax?: SavedKey;

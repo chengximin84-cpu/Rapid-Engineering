@@ -12,9 +12,6 @@ export function WelcomeGate({ viewer }: { viewer: WelcomeViewer | null }) {
   const state = useStoreSelector((s) => ({
     config: s.config,
     welcomeOpen: s.welcomeOpen,
-    appSettingsOpen: s.appSettingsOpen,
-    appSettingsSection: s.appSettingsSection,
-    appSettingsCloudLink: s.appSettingsCloudLink,
     fallbackId: (s.bots.find((b) => !b.hidden && b.chiefOfStaff) ?? s.bots.find((b) => !b.hidden) ?? null)?.id ?? null,
   }), sameFields);
   const dispatch = useStoreDispatch();
@@ -44,8 +41,6 @@ export function WelcomeGate({ viewer }: { viewer: WelcomeViewer | null }) {
       canSave: viewer.canSave,
       cloudHome: viewer.cloudHome,
     });
-  if (state.appSettingsOpen && (["desktopWorkspaces", "organization"].includes(state.appSettingsSection) ||
-    (state.appSettingsSection === "cloudAccount" && state.appSettingsCloudLink > 0))) return null;
   if (!due) return null;
   const fallbackId = state.fallbackId;
   return (

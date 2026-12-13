@@ -43,7 +43,7 @@ export async function createConfiguredBot(
   const routines: Array<{ id: string; enabled: boolean }> = [];
   const warnings: string[] = [];
   try {
-    const patched = await update(bot.id, { ...profile, ...draft.consent }, new AbortController().signal,
+    const patched = await update(bot.id, { ...profile, ...draft.consent } as Parameters<typeof update>[1], new AbortController().signal,
       request, approvals, bot);
     bot = { ...bot, ...patched };
     if (profile.approvalMode === "full" || profile.approvalMode === "custom") {

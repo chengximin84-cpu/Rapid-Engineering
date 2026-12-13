@@ -176,7 +176,7 @@ describe("Settings → Vault: logins", () => {
     expect([...dialog().querySelectorAll("[data-connect-promises] li")].map((line) => line.textContent)).toEqual([
       "Bots only read. Nothing in 1Password is changed.",
       "Bots reach only the vaults this key can read.",
-      "The key is kept encrypted on localhost:3000. Remove it any time, here or in 1Password.",
+      "The key is kept encrypted on this computer. Remove it any time, here or in 1Password.",
     ]);
     expect([...dialog().querySelectorAll("[data-connect-step]")].map((step) => step.querySelector("span + div span")!.textContent)).toEqual(["Make a key in 1Password", "Paste the key"]);
     expect(dialog().querySelector('[data-connect-step="1"]')!.textContent).toContain("give it one vault, and leave it read-only");
@@ -374,7 +374,7 @@ describe("Settings → Vault: logins", () => {
     expect([...dialog().querySelectorAll("[data-connect-promises] li")].map((line) => line.textContent)).toEqual([
       "Bots only read. Nothing in Bitwarden is changed.",
       "Bots reach only the projects this machine account can read.",
-      "The access token is kept encrypted on localhost:3000. Remove it any time, here or in Bitwarden.",
+      "The access token is kept encrypted on this computer. Remove it any time, here or in Bitwarden.",
     ]);
     expect([...dialog().querySelectorAll("[data-connect-step]")].map((step) => step.querySelector("span + div span")!.textContent))
       .toEqual(["Make an access token in Bitwarden", "Paste the access token"]);
@@ -408,7 +408,7 @@ describe("Settings → Vault: logins", () => {
     expect([...dialog().querySelectorAll("[data-connect-promises] li")].map((line) => line.textContent)).toEqual([
       "Bots only read. Nothing in Bitwarden is changed.",
       "Bots reach everything this Bitwarden account can see, so use an account made for them.",
-      "The API key and master password are kept encrypted on localhost:3000. Disconnect any time.",
+      "The API key and master password are kept encrypted on this computer. Disconnect any time.",
     ]);
     expect(dialog().querySelector('[data-connect-step="1"]')!.textContent).toContain("Get the account's API key");
     expect(dialog().querySelector("[data-connect-how] button")!.getAttribute("aria-expanded")).toBe("false");

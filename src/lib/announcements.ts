@@ -6,7 +6,6 @@ import { useEffect, useSyncExternalStore } from "react";
 import { track } from "@/lib/analytics";
 import { hintSeen, type OnboardingStatus } from "@/lib/onboarding";
 import { localDay } from "@/lib/notices";
-import type { CloudPlanView } from "@/lib/cloud-plan";
 import type { ManagedPolicySummary } from "@/state/config-status";
 import { api, type AppState } from "@/state/store";
 import {
@@ -142,17 +141,14 @@ export function announcementPlatform(userAgent: string | undefined): Announcemen
   return null;
 }
 
-/** The desktop app's own page, a MausBot Cloud's page, or any other server's. */
-export function announcementSurface(local: boolean, cloudHome: boolean): AnnouncementSurface {
-  return local ? "desktop" : cloudHome ? "cloud" : "server";
+/** The desktop app's own page or another local server's page. */
+export function announcementSurface(local: boolean, _cloudHome = false): AnnouncementSurface {
+  return local ? "desktop" : "server";
 }
 
-/** On the desktop's page, from its Cloud sign-in (null while it is read); on a Cloud's page, that Cloud's; elsewhere unknown. */
-export function announcementPlan(surface: AnnouncementSurface, view: CloudPlanView | null, team: boolean): AnnouncementPlan | null | undefined {
-  if (surface === "cloud") return team ? "team" : "cloud";
-  if (surface === "server" || !view) return undefined;
-  if (view.kind === "unknown" || view.kind === "connecting") return null;
-  return view.kind === "free" || view.kind === "signed-out" || view.kind === "removed" ? "none" : "cloud";
+/** Local products have no subscription plan audience. */
+export function announcementPlan(_surface: AnnouncementSurface, _view: unknown, _team: boolean): AnnouncementPlan | undefined {
+  return undefined;
 }
 
 const PROVIDER_KEYS = ["anthropic", "openai", "openrouter", "openaiCompat", "xai", "mistral", "minimax", "cerebras", "groq", "greenference", "modelgo", "meta", "deepseek", "opencodeGo"] as const;

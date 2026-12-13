@@ -59,35 +59,16 @@ export function localComputerDisabledReason({
   return t("computer.problem.localMac");
 }
 
-export type BoatPanelAction =
-  | "cloud-new"
-  | "cloud-asleep"
-  | "attach-ready-boat"
-  | "busy-boat"
-  | "team-boat"
-  | "show-ready-boat"
-  | "show-sleeping-boat"
-  | "show-pending-boat"
-  | "local"
-  | "unconfigured"
-  | "auto-unavailable";
+export type BoatPanelAction = "local" | "unconfigured" | "auto-unavailable";
 
-const READY_BOAT_STATES = new Set(["idle", "ready", "running"]);
-
-export function isReadyBoatState(state: string | null | undefined): boolean {
-  return typeof state === "string" && READY_BOAT_STATES.has(state);
+export function isReadyBoatState(_state: string | null | undefined): boolean {
+  return false;
 }
-const SLEEPING_BOAT_STATES = new Set(["archived", "stopped"]);
 
-/** A passive panel open never provisions: nothing creates, wakes or opens a Boat without an explicit Cloud choice. */
+/** Local products only offer the computer that is installed here. */
 export function resolveBoatPanelAction({
-  computer,
   configured,
-  boatState,
-  canUseCloud,
   autoLocal,
-  teamComputer = false,
-  busy = false,
 }: {
   computer: Bot["computer"];
   configured: boolean;
@@ -97,80 +78,30 @@ export function resolveBoatPanelAction({
   teamComputer?: boolean;
   busy?: boolean;
 }): BoatPanelAction {
-  if (computer === undefined && teamComputer) return "team-boat";
-  const explicitCloud = computer === "cloud";
-
-  if (!configured) {
-    if (explicitCloud) return "unconfigured";
-    return autoLocal ? "local" : "auto-unavailable";
-  }
-  if (explicitCloud) {
-    if (!canUseCloud) return "auto-unavailable";
-    if (boatState && READY_BOAT_STATES.has(boatState)) return "attach-ready-boat";
-    if (busy || (boatState && !SLEEPING_BOAT_STATES.has(boatState))) return "busy-boat";
-    return boatState ? "cloud-asleep" : "cloud-new";
-  }
-  if (canUseCloud && boatState) {
-    if (READY_BOAT_STATES.has(boatState)) return "show-ready-boat";
-    if (SLEEPING_BOAT_STATES.has(boatState)) return "show-sleeping-boat";
-    return "show-pending-boat";
-  }
+  if (!configured) return "unconfigured";
   return autoLocal ? "local" : "auto-unavailable";
 }
 
-export function busyBoatView(boatState: string | null, busy: boolean): {
-  line: "computer.cloud.new" | "computer.cloud.asleep" | "computer.phase.busyBoat" | "computer.phase.starting";
-  spinner: boolean;
-} {
-  if (!boatState) return { line: "computer.cloud.new", spinner: false };
-  if (SLEEPING_BOAT_STATES.has(boatState)) return { line: "computer.cloud.asleep", spinner: false };
-  return { line: busy ? "computer.phase.busyBoat" : "computer.phase.starting", spinner: true };
+/** Cloud previews no longer exist. */
+export function shouldPollCloudPreview(_selection: unknown): boolean {
+  return false;
 }
 
-/** A stale ready phase can survive one render, so preview POSTs also need the durable, explicit Cloud choice. */
-export function shouldPollCloudPreview(
-  {
-    computer,
-    cloudBackend,
-    phase,
-    botId,
-    resolvedBotId,
-    resolvedComputer,
-    resolvedCloudBackend,
-  }: {
-    computer: Bot["computer"];
-    cloudBackend: NonNullable<Bot["cloudBackend"]>;
-    phase: string;
-    botId: string;
-    resolvedBotId: string | null;
-    resolvedComputer: Bot["computer"] | null;
-    resolvedCloudBackend: Bot["cloudBackend"] | null;
-  },
-): boolean {
-  return computer === "cloud"
-    && phase === "ready"
-    && resolvedBotId === botId
-    && resolvedComputer === "cloud"
-    && resolvedCloudBackend === cloudBackend;
-}
-
-/** Provider work only once the settled server bot confirms the destination and backend this render expects. */
+/** A persisted local computer choice matches when its destination is unchanged. */
 export function persistedComputerSelectionMatches({
   computer,
-  cloudBackend,
   persistedBot,
 }: {
   computer: Bot["computer"];
-  cloudBackend: NonNullable<Bot["cloudBackend"]>;
-  persistedBot: Pick<Bot, "computer" | "cloudBackend">;
+  cloudBackend?: unknown;
+  persistedBot: Pick<Bot, "computer">;
 }): boolean {
-  return persistedBot.computer === computer
-    && (persistedBot.cloudBackend ?? "box") === cloudBackend;
+  return persistedBot.computer === computer;
 }
 
 export function autoSelectsLocalComputer({
   platform,
-  computer,
+  computer: _computer,
   capabilitiesReady,
   localSelectable,
 }: {
@@ -179,5 +110,5 @@ export function autoSelectsLocalComputer({
   capabilitiesReady: boolean;
   localSelectable: boolean;
 }): boolean {
-  return platform !== "linux" && computer !== "cloud" && capabilitiesReady && localSelectable;
+  return platform !== "linux" && capabilitiesReady && localSelectable;
 }

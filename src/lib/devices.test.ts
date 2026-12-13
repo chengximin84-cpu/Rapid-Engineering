@@ -27,32 +27,6 @@ describe("the device list", () => {
     expect(buildDevices({ here: { name: "My Cloud", kind: "cloud", desktop: false } })[0]).toMatchObject({ kind: "cloud", canHostComputer: false });
   });
 
-  it("reads each saved place as a Cloud or a server, with how it is reached and the one thing to do", () => {
-    const devices = build({
-      places: places([
-        { id: "local", kind: "local", name: "This computer" },
-        { id: "home", kind: "remote", name: "My Cloud", origin: "https://ada.mausbot.cloud", home: true },
-        { id: "mini", kind: "remote", name: "Studio", origin: "http://studio-mini.tail1234.ts.net:8799" },
-        { id: "vps", kind: "remote", name: "Hetzner box", origin: "https://maus.example.com" },
-        { id: "lan", kind: "remote", name: "Old PC", origin: "http://192.168.1.40:8799" },
-      ]),
-      statuses: [status("mini", { behind: true, version: "0.1.170", install: "global" }), status("vps", { state: "cantReach" }), status("lan", { state: "signedOut" })],
-      lending: [{ id: "mini", enabled: true }, { id: "lan", enabled: false }],
-    });
-    expect(devices.map((device) => device.id)).toEqual(["here", "place:home", "place:mini", "place:vps", "place:lan"]);
-    const [, home, mini, vps, lan] = devices;
-    expect(home).toMatchObject({ kind: "cloud", route: "cloud", status: "unknown", canRunBots: true, home: true });
-    expect(devices.filter((device) => device.usesThisComputer).map((device) => device.id)).toEqual(["place:mini"]);
-    expect(home!.address).toBeUndefined();
-    expect(home!.actions.map((action) => action.type)).toEqual(["switch"]);
-    expect(mini).toMatchObject({ kind: "server", route: "tailscale", status: "attention", note: "update", version: "0.1.170", address: "http://studio-mini.tail1234.ts.net:8799" });
-    expect(mini!.actions).toContainEqual({ type: "copy-update", install: "global" });
-    expect(vps).toMatchObject({ route: "internet", status: "offline", note: "unreachable" });
-    expect(vps!.actions.map((action) => action.type)).toEqual(["switch", "retry", "copy-address", "remove"]);
-    expect(lan).toMatchObject({ route: "local", status: "attention", note: "signed-out" });
-    expect(lan!.actions.map((action) => action.type)).toEqual(["switch", "pair-again", "copy-address", "remove"]);
-    expect(mini!.actions.some((action) => action.type === "pair-again" || action.type === "retry")).toBe(false);
-  });
 
   it("reads a server set up over ssh by its tunnel first: Connecting… while it opens, whatever the last check said", () => {
     const garage = { id: "garage", kind: "remote" as const, name: "Garage", origin: "http://127.0.0.1:47011", ssh: { target: "ada@192.168.1.40", remotePort: 8799, localPort: 47011, folder: ".openmausbot-server" } };

@@ -184,12 +184,12 @@ describe("loading the client", () => {
   it("says which app sent every event, and from which page, before the first one", async () => {
     const fresh = await freshAnalytics();
     await fresh.initAnalytics();
-    expect(ph.registered).toEqual([{ app_version: appVersion(), surface: "server", platform: "browser" }]);
+    expect(ph.registered).toEqual([{ app_version: appVersion(), surface: "local", platform: "browser" }]);
     expect(appVersion()).toMatch(/^\d+\.\d+\.\d+/);
     expect(ph.calls.indexOf("register")).toBeLessThan(ph.calls.indexOf("capture app_first_open"));
     vi.stubGlobal("window", { ogb: { environments: {} } });
     try { expect(fresh.analyticsSurface()).toBe("local"); } finally { vi.unstubAllGlobals(); vi.stubGlobal("localStorage", baseStorage); }
-    expect(fresh.analyticsSurface()).toBe("server");
+    expect(fresh.analyticsSurface()).toBe("local");
   });
 
   it("initialises once, with autocapture, surveys and feature flags off", async () => {

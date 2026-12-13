@@ -116,13 +116,6 @@ describe("Settings → Engines → Grok Build", () => {
     return renderToStaticMarkup(createElement(EnginesSettings));
   }
 
-  it("says an account without a paid plan needs one, and keeps Sign out to change accounts, but never for a key set on the server", () => {
-    const html = renderGrok(false, "login");
-    expect(html).toContain("Grok Build needs a paid plan.");
-    expect(html).toContain('data-engine-sign-out="grokBuild"');
-    expect(html).not.toContain("Grok Build connected");
-    expect(renderGrok(false, "api-key")).not.toContain('data-engine-sign-out="grokBuild"');
-  });
 
   it("signs in from Settings with its link, never ChatGPT's card", () => {
     const html = renderGrok(false);
@@ -350,7 +343,7 @@ describe("Settings → Engines → setup cards", () => {
 
     vi.stubGlobal("window", { ogb: { remoteClient: { active: true } } });
     const remote = renderToStaticMarkup(createElement(EnginesSettings));
-    expect(remote).toContain("open Settings → AI on the computer running MausBot");
+    expect(remote).toContain("open Settings → AI on the computer running 极速工程");
     expect(remote).not.toContain("data-key-row");
 
     vi.stubGlobal("window", {});

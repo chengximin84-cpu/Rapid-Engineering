@@ -241,13 +241,4 @@ describe("away from the computer (in the app)", () => {
     expect(fixture.api).toHaveBeenLastCalledWith("/api/instances/claude/auth/start", { method: "POST" });
     expect(container.querySelector("[data-claude-code]")).not.toBeNull();
   });
-
-  it("signs a person's own Team Cloud account in through its own routes, with no API key offered", async () => {
-    fixture.api.mockResolvedValueOnce({ auth: waiting });
-    render(claude({}, { ownSignIn: true, readOnly: true }), { own: true });
-    expect(button("Use an API key instead")).toBeUndefined();
-    flushSync(() => button("Open Claude sign-in")!.click());
-    await settle();
-    expect(fixture.api).toHaveBeenCalledWith("/api/instances/claude/own-auth/start", { method: "POST" });
-  });
 });

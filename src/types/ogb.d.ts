@@ -149,35 +149,64 @@ const __APP_VERSION__: string;
       /** This app's own version, and whether this page is this app's own: false on a server added in the Server menu,
        * whose page carries that server's version. Absent in desktop builds before it. */
       app?: { version: string; ownPage: boolean };
-      organization?: import("../../electron/managed-desktop.mjs").ManagedDesktopBridge;
-      cloudAccount?: import("../../electron/cloud-account.mjs").CloudAccountBridge;
-      accounts?: import("../../electron/cloud-account.mjs").AccountsBridge;
-      accountSheet?: import("../../electron/cloud-account.mjs").AccountSheetBridge;
-      /** Either page in this app: the one-time move's line (on its way, what arrived, coming home). */
-      cloudSendPage?: import("../../electron/cloud-send.mjs").CloudSendPageBridge;
-      /** This computer's page only: bots in two places, and the one tap that brings them together on one (electron/two-places.mjs). */
-      twoPlaces?: {
-        state(): Promise<{ suggest: import("../lib/two-places").TwoPlacesSuggestion | null }>;
-        accept(key: string): Promise<{ suggest: import("../lib/two-places").TwoPlacesSuggestion | null }>;
-        dismiss(key: string): Promise<{ suggest: import("../lib/two-places").TwoPlacesSuggestion | null }>;
-        onChanged(callback: () => void): () => void;
+      remoteClient?: DesktopRemoteClientState;
+      /** This desktop's capabilities, and notices when they change (electron/capabilities.cjs). */
+      getCapabilities(): Promise<DesktopCapabilities>;
+      onCapabilitiesChanged(cb: (capabilities: DesktopCapabilities) => void): () => void;
+      /** Keeping this computer awake for routines (electron/always-on-home.mjs). */
+      routines: {
+        wakeState(): Promise<DesktopRoutineWake>;
+        keepAwake(enabled: boolean): Promise<DesktopRoutineWake>;
       };
-      /** This computer's page: one bot moved to a server of the person's own (electron/place-move-main.mjs). */
-      placeMove?: import("../lib/place-move").PlaceMoveBridge;
-      /** This computer's page and My Cloud's own page: the other one's bots in this sidebar (electron/places-together.mjs). */
-      placesTogether?: import("../../electron/places-together.mjs").PlacesTogetherBridge;
-      /** Settings on the person's own Cloud: the plan, read only. */
-      cloudPlan?: import("../../electron/cloud-account.mjs").CloudPlanBridge;
-      /** This computer's page, and My Cloud's own page once it is the person's home: the window onto My Cloud. */
-      home?: import("../../electron/home-window.mjs").HomeBridge;
+      /** This computer's local control driver (Linux only; the page hides it elsewhere). */
+      localControl: {
+        status(): Promise<LinuxLocalControlStatus>;
+        enable(): Promise<LinuxLocalControlStatus>;
+        disable(): Promise<LinuxLocalControlStatus>;
+        retry(): Promise<LinuxLocalControlStatus>;
+      };
+      /** Arms exactly one display-media request from the current renderer frame. */
+      beginScreenPreviewIntent(): boolean;
+      screenFrame(): Promise<unknown>;
+      /** Physical USB devices only; network ADB is deliberately excluded. */
+      androidDevice: {
+        status(): Promise<AndroidDeviceStatus>;
+        frame(serial: string): Promise<unknown>;
+        input(serial: string, payload: AndroidDeviceInput): Promise<void>;
+      };
+      /** Dictation by the app's own speech helpers, heard as transcript lines and an end code. */
+      speechStart(options: { endpointMs?: number }): Promise<unknown>;
+      speechStop(): Promise<void>;
+      speechFinish(): Promise<void>;
+      onSpeechTranscript(cb: (line: { text?: string; partial?: boolean; error?: string }) => void): () => void;
+      onSpeechEnd(cb: (info: { code?: number; reason?: string; message?: string }) => void): () => void;
+      /** Hold-to-talk key (macOS only). */
+      talkShortcut?: import("../../electron/talk-shortcut.mjs").TalkShortcutBridge;
+      callActive(active: boolean): Promise<void>;
+      /** Electron 32 removed File.path; only the preload can return it. */
+      getPathForFile(file: File): string;
+      permStatus(): Promise<{ mic: string; pageMic: "allowed" | "refused" }>;
+      permRequestMic(): Promise<unknown>;
+      permOpenSettings(pane: string): Promise<unknown>;
+      relaunch(): Promise<unknown>;
+      openInstallTerminal(command: string): Promise<unknown>;
+      copyText?(text: string): Promise<boolean>;
+      /** Unlike window.open, this still works after an asynchronous API request. */
+      openExternal?(url: string): Promise<unknown>;
+      applySkin?(skin: string): Promise<unknown>;
+      approvals?: {
+        setMode(
+          botId: string,
+          mode: import("../../shared/approval-mode").ApprovalMode,
+          options?: { acknowledgeLocalAuto?: boolean; threadId?: string; threadOnly?: boolean; allThreads?: boolean; refreshPermissions?: boolean; modelSelection?: import("../../shared/thread-model").ModelSelection; updateBotDefault?: boolean },
+        ): Promise<import("../state/store").BotAnnouncement>;
+      };
       desktopNotices?: import("../../electron/desktop-prefs.mjs").DesktopNoticesBridge;
       desktopNotifications?: import("../../electron/desktop-notifications.mjs").DesktopNotificationsBridge;
       /** This computer's own page only: the account's full name, for a first run's profile (system-name.mjs). */
       desktopProfile?: { systemName(): Promise<string | null> };
       desktopAnalytics?: import("../../electron/desktop-prefs.mjs").DesktopAnalyticsBridge;
       desktopLanguage?: import("../../electron/desktop-prefs.mjs").DesktopLanguageBridge;
-      /** This computer's page and My Cloud's own page: the one-time "Get MausBot updates?" answer. */
-      updatesConsent?: import("../../electron/updates-consent.mjs").UpdatesConsentBridge;
       companyBackups?: {
         state(): Promise<CompanyBackupState>;
         list(): Promise<{ backups: CompanyBackupEntry[]; usedBytes: number; limits: { ownerQuotaBytes: number; retainedSnapshots: number } }>;
@@ -189,260 +218,6 @@ const __APP_VERSION__: string;
         cancel(): Promise<void>;
         onState(callback: (state: CompanyBackupState) => void): () => void;
       };
-      /** The window's own rail of places: its page at /rail (a sheet of its own covers the window while open; the skin of
-       * the page beside it comes from main), and the button on the page beside it that hides and shows it. */
-      rail?: import("../../electron/chrome-rail.mjs").ChromeRailBridge;
-      workspaces?: {
-        /** `color`: a saved server's colour name (its owner chose it while setting the Cloud up); `home`: this window's
-         * home is this Cloud, so there is nothing to switch to; `localPath`: a local workspace's folder, absent for This
-         * computer's own; `profile`: this computer's page is a profile of its own (This Mac), by its id, and
-         * `profileName` its own name when it has one (a workspace added from ＋). */
-        state: () => Promise<{ local: boolean; name: string; origin?: string; color?: string; home?: boolean; role?: string; localPath?: string; profile?: string; profileName?: string }>;
-        /** The native server menu; resolves when it closes. `from: "howto"`: the Show me how tip opened it. */
-        menu: (options?: { from?: "howto" }) => Promise<void>;
-        /** Back to This computer, from a saved server's sign-in page: only from the person's click. Absent on an older app. */
-        thisComputer?: () => Promise<unknown>;
-        /** One plain line for the next page: a team this person is no longer in (served once), or, while it runs, that the
-         * clean workspace or a profile (`profile`) of this computer's own isn't where the Cloud's bots are. */
-        line?: () => Promise<{ kind: "left"; name: string } | { kind: "clean"; saved?: boolean } | { kind: "profile"; name?: string } | null>;
-        /** The rail's circles, for this app's page and a hosted Cloud's only (empty elsewhere, and with fewer than two
-         * places). Absent on an older app. */
-        places?: () => Promise<import("../../electron/cloud-rail.mjs").RailState>;
-        /** Opens a circle main listed, by its id, through main's own switch: only from the person's click. */
-        /** Nothing for a place of the account in use; for another account's, how its switch went. */
-        open?: (id: string) => Promise<import("../../electron/cloud-account.mjs").RailOpenResult | undefined>;
-        /** ＋'s fixed choices: buy a Cloud (this computer's own sheet), connect to a server (`link`: the sheet's link or
-         * address, `code` the pairing code typed apart; without `link`, the clipboard's), or type its address. With `code`
-         * (even empty) it resolves with the outcome; without, false when the person cancels Connect. */
-        add?: (choice: "cloud" | "link" | "address", link?: string, code?: string) => Promise<import("../../electron/server-probe.mjs").ConnectOutcome | boolean | void>;
-        /** Finds the MausBot server at what the Connect sheet holds, without connecting. Absent on an older app. */
-        probe?: (address: string, code?: string) => Promise<import("../../electron/server-probe.mjs").ServerProbe>;
-      tailscalePeers?: () => Promise<{
-        tailnet: { name: string | null; magicDnsSuffix: string | null } | null;
-        peers: Array<{ id: string; hostName: string; dnsName: string | null; tailnet: string | null; addresses: string[]; os: string | null; online: boolean; active: boolean }>;
-      }>;
-        /** The colour of the place this page is (This computer's too), and whether it can be changed here. Absent on an
-         * older app. */
-        look?: () => Promise<import("../../electron/place-look.mjs").PlaceLook | null>;
-        /** That place's colour, from the person's click: one of the six swatches, or null for none. */
-        color?: (swatch: import("../../electron/cloud-list.mjs").CloudSwatch | null) => Promise<{ outcome: import("../../electron/place-look.mjs").PlaceColorOutcome; look: import("../../electron/place-look.mjs").PlaceLook | null }>;
-        /** The colour of a place the window's rail lists, by its circle's id, from the person's click on the rail's own
-         * page (refused on any other page). */
-        recolor?: (id: string, swatch: import("../../electron/cloud-list.mjs").CloudSwatch | null) => Promise<{ outcome: import("../../electron/place-look.mjs").PlaceColorOutcome; look: import("../../electron/place-look.mjs").PlaceLook | null }>;
-        /** Remove from list: a Cloud the window's rail lists as `removable`, by its circle's id, once the person said yes on
-         * the rail's own page (refused on any other page). Absent on an older app. */
-        remove?: (id: string) => Promise<{ outcome: import("../../electron/cloud-account.mjs").CloudRemoveOutcome }>;
-        /** Rename: a server the window's rail lists with `renames`, by its circle's id, under a name kept on this computer
-         * only. Absent on an older app. */
-        rename?: (id: string, name: string) => Promise<{ outcome: "saved" | "name" | "failed" | "unsupported" }>;
-        /** Make a server of the person's own, which the rail lists with `makeHome`, their bots' home: the move starts. */
-        makeHome?: (id: string) => Promise<{ started: true }>;
-        /** The ids of the servers main offers Make … my home for now (none once a move is done). Absent on an older app. */
-        homeOffers?: () => Promise<string[]>;
-        /** How many places Settings can switch between; never their names. */
-        settingsPlaces?: () => Promise<number>;
-        /** Main's menu of the person's places at the pointer: the one chosen opens, with Settings on `page`. */
-        settingsMenu?: (page: string) => Promise<void>;
-        /** Show bots together (This computer and My Cloud together), from a circle's menu on the rail's own page: whether it is on now. */
-        together?: (on: boolean) => Promise<boolean>;
-        /** Main's word that the places or the sign-in changed: read them again. */
-        onChanged?: (callback: () => void) => () => void;
-        /** A workspace of this computer's own (main refuses any page but the rail's and this computer's own): a new one,
-         * which main opens next; a name or colour for one the rail lists; its removal, once the person said yes. Absent on
-         * an older app. */
-        local?: {
-          create(name: string, color: import("../../electron/cloud-list.mjs").CloudSwatch | null): Promise<{ outcome: "made"; id: string } | { outcome: "name" | "taken" | "failed" }>;
-          edit(id: string, changes: { name: string } | { color: import("../../electron/cloud-list.mjs").CloudSwatch | null }): Promise<{ outcome: "saved" | "name" | "taken" | "full" | "gone" }>;
-          remove(id: string): Promise<{ outcome: "removed" | "gone" | "failed" }>;
-        };
-        /** The Server menu's New workspace on this computer: this computer's own page asks its name. */
-        onNewLocal?: (callback: () => void) => () => void;
-      };
-      /** Buying another Cloud from the rail's ＋, on this app's page or a hosted Cloud's; absent on an older app. */
-      cloudAdd?: {
-        state(): Promise<import("../../electron/cloud-rail.mjs").AddCloudView>;
-        /** Opens that plan's checkout in the browser, for a Cloud of this name and swatch; only from the person's click. */
-        /** `source`: where the checkout started, one of the app's checkout sources (main ignores any other). */
-        start(tier: string, name: string, color: import("../../electron/cloud-list.mjs").CloudSwatch | null, source?: string): Promise<{ outcome: "opened" | "unsupported" | "failed" } | { outcome: "blocked"; blocked: import("../../electron/cloud-account.mjs").CloudAddBlock }>;
-        reopen(): Promise<boolean>;
-        copyLink(): Promise<boolean>;
-        /** Opens the Cloud just bought, once it is ready. */
-        open(): Promise<void>;
-        interest(): Promise<void>;
-        /** The sheet is open on this page (main then says "ready" here, not with a notification). */
-        sheet(open: boolean): Promise<void>;
-        /** A new organization on the Team plan this account pays for, of this name and swatch: no checkout; only from the person's click. */
-        organization?(name: string, color: import("../../electron/cloud-list.mjs").CloudSwatch | null): Promise<{ outcome: "added" | "taken" | "unsupported" | "failed" }
-          | { outcome: "blocked"; blocked: import("../../electron/cloud-list.mjs").OrganizationBlock }>;
-      };
-      /** Saved servers and the active one (desktop Server menu). Present on
-       * the local server's UI; a remote server's page sees a reduced bridge. */
-      environments?: {
-        state: () => Promise<{
-          localOrigin: string;
-          remote: boolean;
-          /** Named local environments exist only in a packaged build. */
-          packaged: boolean;
-          activeId: string;
-          environments: Array<{
-            id: string;
-            kind?: "local" | "remote";
-            name: string;
-            origin?: string;
-            dataDir?: string;
-            missing?: boolean;
-            /** One of the six Cloud colours (environments.cjs ENTRY_COLORS). */
-            color?: string;
-            /** The person's own My Cloud. */
-            home?: boolean;
-            /** Another Cloud of the person's own, as the verified session lists it. */
-            cloud?: { id: string; role: string };
-            /** A server this app set up over ssh: its origin is this computer's end of the tunnel to it. */
-            ssh?: { target: string; sshPort?: number; remotePort: number; localPort: number; folder: string };
-          }>;
-        }>;
-        /** Local targets answer {ok, error?} (error strings are an open set); remote ones answer nothing. */
-        switch: (id: string) => Promise<{ ok: boolean; error?: string } | void>;
-        /** A new bot in that saved place (a server saved by hand, or My Cloud): it opens, and its page makes the bot. Absent
-         * on an older app. `{ place }`: a server of the one list, which this page makes the bot on itself and opens in
-         * place (src/lib/place-chat.ts makePlaceBot); nothing opened. */
-        newBotThere?: (id: string) => Promise<boolean | { place: string }>;
-        addFromLink: (link: string, name?: string) => Promise<boolean | void>;
-        /** Register a named local environment; an omitted dataDir lands beside the app's own. */
-        create: (name: string, dataDir?: string) => Promise<{ ok: boolean; error?: string; state: unknown }>;
-        /** Native folder chooser for the create form; { ok: false } on cancel. */
-        pickDir: () => Promise<{ ok: boolean; path?: string }>;
-        /** {ok:false} when main refused (active local, failed folder delete); a
-         * cancelled remote confirm and remote success answer nothing. */
-        forget: (id: string, purge?: boolean) => Promise<{ ok: boolean; error?: string } | void>;
-        /** `panel` "copy": that server's Copy this computer here panel; otherwise its Computer access. */
-        onOpenSettings?: (callback: (computerId?: string | null) => void) => () => void;
-        /** How each server saved by hand is doing (checks start on the first ask). Absent on an older app. */
-        status?: () => Promise<import("../../electron/server-status.mjs").ServerStatus[]>;
-        /** Look again now: one server (Try now, after Pair again), or every one with a passing problem. */
-        retry?: (id?: string) => Promise<void>;
-        /** Main's word that a server's status changed: read status() again. */
-        onStatus?: (callback: () => void) => () => void;
-      };
-      /** Local main-window only. Hosted renderers cannot grant themselves access. */
-      computerSharing?: {
-        state(id: string): Promise<DesktopComputerSharing>;
-        chooseFolder(): Promise<DesktopSharedFolder | null>;
-        save(id: string, grant: Pick<DesktopComputerSharing, "folders" | "terminal" | "computer">): Promise<DesktopComputerSharing | null>;
-        revoke(id: string): Promise<DesktopComputerSharing>;
-        /** This computer's own record of what that server's bots did here, newest first. */
-        activity(id: string): Promise<DesktopLendingActivity[]>;
-        /** Each saved server of the person's own (this desktop is its admin) and how lending to it is. */
-        servers?(): Promise<Array<{ id: string; enabled: boolean; connected: boolean; paused: boolean }>>;
-        /** Asks in main's own popup, then lends that server of the person's own the apps on the screen; null on Not now. */
-        allow?(id: string): Promise<DesktopComputerSharing | null>;
-        /** Every Cloud and server of the person's own stops using this computer until resume(), as the icon's menu does. */
-        pause?(): Promise<void>;
-        resume?(): Promise<void>;
-      };
-      /** The one switch for lending this computer to a server of the person's own (electron/server-lending.mjs). On this
-       * app's own page `id` names the saved server; on a server's own page it is that server, whatever `id` says. */
-      lendComputer?: {
-        state(id: string | null): Promise<DesktopLendView>;
-        set(id: string | null, on: boolean): Promise<DesktopLendView>;
-        /** macOS: asks for Accessibility and Screen Recording, the one step the system itself requires. */
-        allowScreen(id: string | null): Promise<DesktopLendView>;
-        /** Opens This computer's Settings with that server's folders and terminal, once it is lent; false when it isn't. */
-        choose?(id: string | null): Promise<boolean>;
-        /** The add form's switch (this app's own page only): lend to the server about to be paired at `address` if it
-         * turns out to be the person's own. */
-        wish?(address: string, on: boolean): Promise<boolean>;
-      };
-      confirm(message: string): Promise<boolean>;
-      getCapabilities(): Promise<DesktopCapabilities>;
-      onCapabilitiesChanged(cb: (capabilities: DesktopCapabilities) => void): () => void;
-      remoteClient?: {
-        active: boolean;
-        state(): Promise<DesktopRemoteClientState>;
-        pair(endpoint: string, code: string): Promise<DesktopRemoteClientState>;
-        disconnect(): Promise<DesktopRemoteClientState>;
-      };
-      /** Keep this computer awake for scheduled routines; absent on remote
-       * server pages and in older desktop builds. */
-      routines?: {
-        wakeState(): Promise<DesktopRoutineWake>;
-        keepAwake(enabled: boolean): Promise<DesktopRoutineWake>;
-      };
-      companionAccount?: {
-        state(): Promise<CompanionAccountState>;
-        requestCode(email: string): Promise<CompanionAccountState>;
-        verifyCode(email: string, code: string): Promise<CompanionAccountState>;
-        retry(): Promise<CompanionAccountState>;
-        /** Create or repair this computer's HTTPS address because a person
-         * is pairing now. Absent in older desktop builds. */
-        prepare?(): Promise<CompanionAccountState>;
-        signOut(): Promise<CompanionAccountState>;
-      };
-      /** Local-shell-only bridge for trusted approval-mode transitions. It is
-       * absent on remote server pages and in older desktop builds. */
-      approvals?: {
-        setMode(
-          botId: string,
-          mode: import("../../shared/approval-mode").ApprovalMode,
-          options?: { acknowledgeLocalAuto?: boolean; threadId?: string; threadOnly?: boolean; allThreads?: boolean;
-            refreshPermissions?: boolean;
-            modelSelection?: import("../state/store").ModelSelection; updateBotDefault?: boolean },
-        ): Promise<import("../state/store").Bot>;
-      };
-      localControl: {
-        status(): Promise<LinuxLocalControlStatus>;
-        enable(): Promise<LinuxLocalControlStatus>;
-        disable(): Promise<LinuxLocalControlStatus>;
-        retry(): Promise<LinuxLocalControlStatus>;
-      };
-      /** Arms one user-initiated display capture request from this frame. */
-      beginScreenPreviewIntent(): boolean;
-      screenFrame(): Promise<string | null>;
-      androidDevice?: {
-        status(): Promise<AndroidDeviceStatus>;
-        frame(serial: string): Promise<{ serial: string; dataUrl: string }>;
-        input(serial: string, payload: AndroidDeviceInput): Promise<void>;
-      };
-      /** Start native dictation. Call mode supplies endpointMs so silence
-       * finalizes a turn; composer dictation omits it and remains manual. */
-      speechStart(options?: { endpointMs?: number }): Promise<void>;
-      speechStop(): Promise<void>;
-      /** Finish capture and emit the recognizer's final transcript. */
-      speechFinish?(): Promise<void>;
-      /** This computer's page only: Settings → General's talk shortcut. */
-      talkShortcut?: import("../../electron/talk-shortcut.mjs").TalkShortcutBridge;
-      /** A call holds the microphone, so the talk shortcut waits. */
-      callActive?(active: boolean): Promise<void>;
-      onSpeechTranscript(
-        cb: (line: { partial?: boolean; text?: string; error?: string }) => void,
-      ): () => void;
-      onSpeechEnd(cb: (info: { code: number | null; reason?: string; message?: string }) => void): () => void;
-      /** Absolute path of a dropped File ("" when the drag carried no
-       * file on disk). Absent in older builds of the shell. */
-      getPathForFile?(file: File): string;
-      /** {mic} TCC status: granted|denied|not-determined|unknown. Screen
-       * status is deliberately absent — macOS 15+ caches it per-process,
-       * so it lies for the whole session after a grant. `pageMic`: whether
-       * this app lets the asking page use the microphone (this computer's
-       * page always; a server's page only on the person's own Cloud).
-       * Absent in older builds of the shell. */
-      permStatus(): Promise<{ mic: string; pageMic?: "allowed" | "refused" }>;
-      /** Triggers the macOS microphone prompt; resolves true when granted. */
-      permRequestMic(): Promise<boolean>;
-      /** Opens System Settings on a privacy pane: mic|screen|speech|accessibility. */
-      permOpenSettings(pane: "mic" | "screen" | "speech" | "accessibility"): Promise<void>;
-      /** Relaunch the local desktop app through its normal shutdown cleanup. */
-      relaunch?(): Promise<boolean>;
-      /** Copies an engine install command and opens a blank terminal. False
-       * when no terminal could be launched; the clipboard still has it. */
-      openInstallTerminal?(command: string): Promise<boolean>;
-      /** Writes plain text to the system clipboard; false on failure. Absent on older builds. */
-      copyText?(text: string): Promise<boolean>;
-      /** Opens an http(s) link in the user's default browser. */
-      openExternal?(url: string): Promise<boolean>;
-      /** Recolor the native window chrome for a skin; absent on older builds. */
-      applySkin?(skin: string): Promise<boolean>;
-      /** The window's own frame, this desktop's choice (Settings → Appearance). Absent on an older app. */
       windowFrame?: {
         state(): Promise<import("../../electron/desktop-prefs.mjs").WindowFrameState>;
         /** From the person's click on another server's page. */
@@ -510,6 +285,12 @@ const __APP_VERSION__: string;
          * held tab. Every hold ends when the window closes. */
         hold(input: { botId: string; threadId: string | null; held: boolean }): Promise<{ held: boolean }>;
       };
+      /** The JLCEDA Pro editor as a native view over its panel. The page reports the panel's bounds; main owns the view. */
+      lcedaPane?: {
+        show(input: { bounds: DesktopWorkspaceBounds | null; visible: boolean }): Promise<{ shown: boolean; bounds?: DesktopWorkspaceBounds }>;
+        hide(): Promise<{ shown: boolean }>;
+        reload(): Promise<{ reloaded: boolean }>;
+      };
       /** A site's sign-in from the person's own browsers into a bot's browser, which the person starts. Counts and a
        * reason code come back, never a cookie. `offer` says whether a site can be imported for a bot (Google never). */
       browserCookies?: {
@@ -556,28 +337,10 @@ const __APP_VERSION__: string;
        * download by themselves. On this computer's page and the person's own
        * Cloud page; any other server's page gets no state. onState fires
        * with the current state, then on transitions. */
-      updater?: {
-        check(): Promise<void>;
-        /** apply the download: quit-and-install, or copy the command and open
-         * a terminal. On a server's page, only from the person's click. */
-        install(): Promise<void>;
-        /** The person saw the line that the app updated itself: it is not shown again. */
-        seen?(): Promise<void>;
-        /** Settings → Updates: whether the app fetches and installs updates by itself. Answers the new state. */
-        setAutomatic?(on: boolean): Promise<UpdaterState>;
-        onState(cb: (s: UpdaterState) => void): () => void;
-      };
-      /** Update all on Settings → Devices, this computer's own page only (electron/update-all.mjs). `survey(fresh)`: each
+/** Update all on Settings → Devices, this computer's own page only (electron/update-all.mjs). `survey(fresh)`: each
        * saved server's own answer, `fresh` skipping its hour-long cache. `start` takes saved-server ids; main finds their
        * addresses and targets itself. Absent in older desktop builds and on any other page. */
-      updateAll?: {
-        survey(fresh?: boolean): Promise<import("../../electron/update-all-run.mjs").UpdateAllSurvey>;
-        /** `engines`: the saved servers' ids whose engines update first, and "here" for this computer's. */
-        start(ids: string[], withApp: boolean, engines?: string[]): Promise<import("../../electron/update-all-run.mjs").UpdateAllView>;
-        retry(id: string): Promise<import("../../electron/update-all-run.mjs").UpdateAllView>;
-        onState(cb: (view: import("../../electron/update-all-run.mjs").UpdateAllView) => void): () => void;
-      };
-      /** MausBot, the Chrome extension, signing in through this app, this computer's own page only: `connect(id, code)`
+/** MausBot, the Chrome extension, signing in through this app, this computer's own page only: `connect(id, code)`
        * allows waiting request `id` once `code` is the one MausBot shows (the server checks it; a few wrong ones deny it),
        * with grants main gathers from the saved places. Absent in older desktop builds and on any other page. */
       extensionLogin?: {
@@ -586,16 +349,7 @@ const __APP_VERSION__: string;
       /** Add a server over ssh (electron/server-install.mjs), this computer's own page only: the Host names in the
        * person's ssh config, the install's progress, and the tunnels to servers set up this way, by saved-entry id.
        * Absent in older desktop builds and on any other page. */
-      serverInstall?: {
-        hosts(): Promise<import("../../shared/server-setup.ts").SshHost[]>;
-        start(input: import("../../shared/server-setup.ts").InstallInput): Promise<import("../../shared/server-setup.ts").InstallView>;
-        cancel(): Promise<import("../../shared/server-setup.ts").InstallView>;
-        reconnect(id: string): Promise<boolean>;
-        uninstall(id: string, removeData?: boolean): Promise<{ ok: true } | { ok: false; problem: string }>;
-        onState(cb: (view: import("../../shared/server-setup.ts").InstallView) => void): () => void;
-        onTunnels(cb: (view: Record<string, import("../../shared/server-setup.ts").TunnelState>) => void): () => void;
-      };
-      /** Saved apps as launchers on this computer (electron/app-install/), this computer's own page only: a bundle in
+/** Saved apps as launchers on this computer (electron/app-install/), this computer's own page only: a bundle in
        * ~/Applications/MausBot Apps (macOS), a Start menu shortcut (Windows), a desktop entry (Linux), each opening
        * openmausbot://app/<id>?window=1 (the app in its own window). Installing again replaces the launcher; a new name
        * replaces the old one. Absent in older desktop builds and on any other page. */
@@ -618,10 +372,7 @@ const __APP_VERSION__: string;
       };
       /** On a server's page from the Server menu: asks for this app's own update, from the person's click. The page
        * learns only what was done; the app asks in its own dialog before it restarts. Absent in older desktop builds. */
-      appUpdate?: {
-        request(): Promise<AppUpdateAnswer>;
-      };
-    };
+};
   }
 }
 

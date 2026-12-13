@@ -71,17 +71,6 @@ describe("Settings search in Simple mode", () => {
     expect(document.activeElement).toBe(search());
   });
 
-  it("lists rows with where they live, the place's or the app's own name first", () => {
-    type("notifications");
-    const first = document.querySelector<HTMLButtonElement>("[data-settings-hit]")!;
-    expect(first.getAttribute("data-settings-hit")).toBe("notifications");
-    // Simple keeps notifications on This app (This browser in a tab), not on General.
-    expect(first.textContent, "a browser tab is This browser").toContain("This browser");
-    expect(first.textContent).not.toContain("General");
-    type("phone");
-    expect(document.querySelector("[data-settings-hit]")!.getAttribute("data-settings-hit")).toBe("page:devices");
-    expect(document.querySelector("[data-settings-hit]")!.textContent).toContain("Devices");
-  });
 
   it("tags an Advanced row from Simple; choosing it lands on the row and Simple mode stays on", () => {
     type("parallel threads");

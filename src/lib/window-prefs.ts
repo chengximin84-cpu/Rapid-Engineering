@@ -6,14 +6,11 @@ import { usageDataOn } from "./usage-data";
 import { saveUsageData } from "./privacy-switches";
 import { applyChatWidth, readChatWidth } from "./chat-width";
 import { readComposerOrder, readUsageIndicator, setComposerOrder, setUsageIndicator } from "./composer-layout";
-import { companionBridge, pageIsThisComputer } from "./companion-bridge";
-import type { CompanionRoute } from "./companion-types";
 import { applyFont, readFont } from "./fonts";
 import { readFollowUpDefault, setFollowUpDefault } from "./follow-up";
 import { readAdvancedMode, setAdvancedMode } from "./interface-mode";
 import { finishedNotificationsEnabled, notificationFeedEnabled, notificationSoundsEnabled, setFinishedNotifications, setNotificationFeed, setNotificationSounds } from "./notification-preferences";
 import { requestNotificationPermission } from "./notify";
-import { choosePlaceColor } from "./place-look";
 import { readSendKey, setSendKey } from "./send-key";
 import { loadPinnedCircles, loadSidebarToolsLayout, loadUniversalPins, setPinnedCircles, setSidebarToolsLayout, setUniversalPins } from "./sidebar-preferences";
 import { applySkinChoice, readSkinChoice } from "./skins";
@@ -26,16 +23,7 @@ import { serverFetch } from "./relay-server";
 
 type Pref<I extends WindowPrefId> = { read(): unknown; write(value: WindowPrefValue<I>): unknown };
 const ogb = () => (typeof window === "undefined" ? undefined : window.ogb);
-const companion = () => (pageIsThisComputer() ? companionBridge() : null);
-const route = (name: CompanionRoute): { read(): unknown; write(on: boolean): unknown } => ({
-  read: async () => (await companion()?.state())?.routes?.[name]?.on,
-  write: (on) => {
-    const bridge = companion();
-    if (!bridge) return;
-    if (name === "tailscale") return bridge.setTailscale ? bridge.setTailscale(on) : on ? bridge.refreshTailscale() : bridge.state();
-    return bridge.setRoute ? bridge.setRoute(name, on) : on ? bridge.start([name]) : bridge.state();
-  },
-});
+const unavailable = { read: () => undefined, write: () => undefined };
 
 // Called, never referenced at load: many tests mock these modules with only the exports they use.
 const PREFS: { [I in WindowPrefId]: Pref<I> } = {
@@ -65,18 +53,11 @@ const PREFS: { [I in WindowPrefId]: Pref<I> } = {
       setWebPanels(next);
     },
   },
-  "appearance.showComputers": {
-    read: async () => { const state = await ogb()?.rail?.state?.(); return state?.available ? !state.hidden : undefined; },
-    write: (on) => ogb()?.rail?.setHidden?.(!on),
-  },
+  "appearance.showComputers": unavailable,
   "appearance.windowFrame": { read: async () => (await ogb()?.windowFrame?.state())?.on, write: (on) => ogb()?.windowFrame?.set(on) },
   "appearance.sidebarColor": {
-    read: async () => {
-      const workspaces = ogb()?.remoteClient?.active ? undefined : ogb()?.workspaces;
-      const look = await workspaces?.look?.();
-      return look?.change ? look.swatch ?? "none" : undefined;
-    },
-    write: (swatch) => choosePlaceColor(swatch === "none" ? null : swatch),
+    read: () => undefined,
+    write: () => undefined,
   },
   "general.followUp": { read: () => readFollowUpDefault(), write: (choice) => setFollowUpDefault(choice) },
   "general.finishedNotifications": {
@@ -88,18 +69,12 @@ const PREFS: { [I in WindowPrefId]: Pref<I> } = {
   // The server keeps it too, where this person may change its settings; elsewhere only this page's choice changes.
   "general.analytics": { read: () => usageDataOn(), write: async (on) => { await saveUsageData(on, true).catch(() => null); } },
   "general.openAtLogin": { read: async () => { const state = await ogb()?.openAtLogin?.state(); return state?.available ? state.on : undefined; }, write: (on) => ogb()?.openAtLogin?.set(on) },
-  "general.talkShortcut": {
-    read: async () => { const state = await ogb()?.talkShortcut?.state(); return state?.available ? { enabled: state.enabled, key: state.key } : undefined; },
-    write: (change) => ogb()?.talkShortcut?.set(change),
-  },
-  "account.productEmails": {
-    read: async () => { const state = await ogb()?.updatesConsent?.state(); return state?.available ? state.status === "opted_in" : undefined; },
-    write: (on) => ogb()?.updatesConsent?.choose({ status: on ? "opted_in" : "withdrawn" }),
-  },
-  "remote.wifi": route("wifi"),
-  "remote.relay": route("relay"),
-  "remote.tailscale": route("tailscale"),
-  "remote.keepAwake": { read: async () => (await companion()?.state())?.keepAwake, write: (on) => companion()?.keepAwake(on) },
+  "general.talkShortcut": unavailable,
+  "account.productEmails": unavailable,
+  "remote.wifi": unavailable,
+  "remote.relay": unavailable,
+  "remote.tailscale": unavailable,
+  "remote.keepAwake": unavailable,
 };
 
 export function applyWindowPref(frame: WindowPrefFrame): void {

@@ -139,18 +139,3 @@ it("shows Automatic when nothing was chosen, with every connection, and goes bac
   expect(sentPatches()).toEqual([["/api/config", { videoGen: { provider: "xai", model: "" } }], ["/api/config", { videoGen: { provider: null, model: null } }]]);
 });
 
-it("makes clips with a ModelGo connection: the key's priced models, its key row, and a model not on an API it can use", async () => {
-  const modelgo = { source: "modelgo", models: [{ id: "veo-3.1-lite", name: "Google: Veo 3.1 Lite", usdPerSecond: 0.0508 }, { id: "heygen-video-1", name: "HeyGen: HeyGen Video", usdPerSecond: 0.0365 }] };
-  await mount({ ...READY, provider: "modelgo", model: "veo-3.1-lite", connections: { ...CONNECTED, modelgo: true } }, {
-    "/api/videos/models": modelgo, "/api/videos/test": { ok: false, reason: "protocol_missing", model: "veo-3.1-lite" },
-  });
-  expect(container.querySelector('[data-testid="video-gen-status"]')?.textContent).toBe("Ready · clips are made with ModelGo");
-  expect([...select("Model").options].map((option) => option.textContent)).toEqual(["Google: Veo 3.1 Lite · $0.05/s", "HeyGen: HeyGen Video · $0.04/s"]);
-  expect(container.querySelector('[data-media-connection="modelgo"]')?.textContent).toContain("Uses your ModelGo connection");
-  await act(async () => { [...container.querySelectorAll("button")].find((button) => button.textContent === "Test")!.click(); });
-  expect(container.textContent).toContain("ModelGo has veo-3.1-lite, but not on an API MausBot can make clips with (it needs ModelGo's task API). Pick another model.");
-  await act(async () => { [...container.querySelectorAll("button")].find((button) => button.textContent === "Change key")!.click(); });
-  expect(fixture.go).toHaveBeenCalledWith("ai", "ai-keys");
-  await act(async () => { root!.render(createElement(KeyFocusProbe)); });
-  expect(asked).toMatchObject({ row: "modelgo" });
-});

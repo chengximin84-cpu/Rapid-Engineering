@@ -37,7 +37,8 @@ export class BotCreationDraft {
       id: this.id, threadId: this.id, name: "", title: "", description: "", soul: "",
       color: "green", notifications: true, unread: false, messages: [],
       modelSelection: { instanceId: "", model: "" }, ...profile,
-      computer: computer ?? undefined, cwd: cwd ?? undefined,
+      computer: computer === "local" || computer === "vm" || computer === "browser" ? computer : "off",
+      cwd: cwd ?? undefined,
       toolScope: toolScope ?? undefined,
     };
   }

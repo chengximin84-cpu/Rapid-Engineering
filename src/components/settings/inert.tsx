@@ -1,15 +1,9 @@
-import { useContext, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { t } from "@/lib/i18n";
 import { SettingRow } from "../SettingsPrimitives";
-import { useOtherPlaces } from "./settings-context";
-import { SettingsShellContext } from "./settings-shell";
 
-/** This computer as a Cloud's page can name it, and the way to switch the rail there when this page has one. */
 export function useSwitchToComputer(): { name: string; open: (() => void) | null } {
-  const page = useContext(SettingsShellContext)?.page;
-  const others = useOtherPlaces(page);
-  const computer = others.find((place) => place.kind === "computer");
-  return { name: computer?.name ?? t("rail.thisComputer"), open: computer?.open ?? null };
+  return { name: t("rail.thisComputer"), open: null };
 }
 
 /** "Change this from This computer. Switch to This computer" */

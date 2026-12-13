@@ -18,12 +18,10 @@ export type PreviewStreamHostSetup =
   | { readonly need: "sandbox" }
   | { readonly need: "libraries" | "container"; readonly command: string };
 
-/** The server's LIBRARIES_COMMAND and SANDBOX_STEPS_URL: a close reason is too short to carry the link. */
+/** The server's libraries command; a close reason is too short to carry it. */
 export const PREVIEW_STREAM_LIBRARIES_COMMAND = "sudo env \"PATH=$PATH\" openmausbot browser install --with-deps";
 /** What a container's operator sets to run its browser without Chrome's own sandbox. */
 export const PREVIEW_STREAM_SANDBOX_OFF = "OMB_BROWSER_SANDBOX=0";
-export const PREVIEW_STREAM_SANDBOX_STEPS_URL =
-  "https://github.com/milind-soni/OpenMausBot/blob/main/docs/deploy-vps.md#ubuntu-2404-browser-sandbox";
 
 export type PreviewViewportSetting =
   | { readonly mode: "fill" }

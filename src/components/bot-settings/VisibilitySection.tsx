@@ -8,7 +8,6 @@ import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
 import type { BotVisibility } from "../../../shared/wire";
-import { useTeamName } from "../bot-access/ShareBotButton";
 import { sameFields, useStoreSelector } from "@/state/store-select";
 
 export type VisibilityMode = "everyone" | "admins" | "people";
@@ -55,8 +54,7 @@ const OPTIONS: Array<{ mode: VisibilityMode; key: "botSettings.visibility.everyo
 export function useChoosesVisibility(): boolean {
   const state = useStoreSelector((s) => ({ config: s.config }), sameFields);
   const ownerOrAdmin = useOwnerOrAdmin();
-  const teamName = useTeamName();
-  return !window.ogb && ownerOrAdmin === true && Boolean(state.config) && !teamName;
+  return !window.ogb && ownerOrAdmin === true && Boolean(state.config);
 }
 
 export function visibilityLabel(visibility: BotVisibility | undefined): string {

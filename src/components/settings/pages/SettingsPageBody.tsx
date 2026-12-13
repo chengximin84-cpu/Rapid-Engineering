@@ -33,20 +33,13 @@ function lazyPage(load: () => Promise<PageComponent>): LazyPage {
 }
 
 const LAZY_PAGES: Partial<Record<SettingsPageId, LazyPage>> = {
-  devices: lazyPage(() => import("./DevicesPage").then((m) => m.DevicesPage)),
   ai: lazyPage(() => import("./AiPage").then((m) => m.AiPage)),
   bots: lazyPage(() => import("./BotsPage").then((m) => m.BotsPage)),
-  desktops: lazyPage(() => import("./DesktopsPage").then((m) => m.DesktopsPage)),
   vault: lazyPage(() => import("./DataPages").then((m) => m.VaultPage)),
   usage: lazyPage(() => import("./SpendingPage").then((m) => m.SpendingPage)),
   transfer: lazyPage(() => import("./ImportExportPage").then((m) => m.ImportExportPage)),
   storage: lazyPage(() => import("./StoragePage").then((m) => m.StoragePage)),
   data: lazyPage(() => import("./DataPages").then((m) => m.DataPage)),
-  people: lazyPage(() => import("./DataPages").then((m) => m.PeoplePage)),
-  installations: lazyPage(() => import("./DataPages").then((m) => m.InstallationsPage)),
-  account: lazyPage(() => import("./AccountPages").then((m) => m.AccountPage)),
-  plan: lazyPage(() => import("./AccountPages").then((m) => m.PlanPage)),
-  app: lazyPage(() => import("./AppPages").then((m) => m.AppPage)),
   general: lazyPage(() => import("./AppPages").then((m) => m.GeneralPage)),
   appearance: lazyPage(() => import("./AppPages").then((m) => m.AppearancePage)),
   privacy: lazyPage(() => import("./AppPages").then((m) => m.PrivacyPage)),

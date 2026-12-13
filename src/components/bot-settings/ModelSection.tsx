@@ -1,6 +1,4 @@
 import { EffortRow, ModelPicker } from "../ModelPicker";
-import { PlacedModelPill } from "../PlacedModelPill";
-import { isPlaceId } from "@/lib/place-chat";
 import { X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { type Bot, type InstanceInfo } from "@/state/store";
@@ -22,7 +20,7 @@ export function ModelSection({ bot }: { bot: Bot }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="rounded-xl bg-card p-4">
-        {isPlaceId(bot.id) ? <PlacedModelPill bot={bot} /> : <ModelPicker
+        <ModelPicker
           bot={bot}
           contained
           label={
@@ -34,7 +32,7 @@ export function ModelSection({ bot }: { bot: Bot }) {
               <ProposalStatus bot={bot} kind="chief" />
             </div>
           }
-        />}
+        />
         {!draft && <ThreadModelsLine bot={bot} className="mt-3" />}
         {!draft && bot.newThreadModel && (
           <div data-new-thread-model className="mt-3 text-[13px] text-ink-secondary">
@@ -62,7 +60,7 @@ export function ModelSection({ bot }: { bot: Bot }) {
       {!draft && <ImageModelRow bot={bot} />}
       {!draft && <CheckWorkSetting bot={bot} />}
       {!draft && <FallbackChain bot={bot} onChange={(fallback) => dispatch({ type: "updateBot", botId: bot.id, patch: { fallback } })} />}
-      {!draft && !isPlaceId(bot.id) && state.config?.cacheKeepWarm && (
+      {!draft && state.config?.cacheKeepWarm && (
         <KeepWarmRow bot={bot} workspaceOn={state.config.cacheKeepWarm.enabled}
           onChange={(cacheKeepWarm) => dispatch({ type: "updateBot", botId: bot.id, patch: { cacheKeepWarm } })} />
       )}

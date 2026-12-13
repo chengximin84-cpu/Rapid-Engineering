@@ -14,7 +14,7 @@ const MAX_FILES = 20;
 export function recentChangedFiles(bot: Bot, limit = MAX_FILES): string[] {
   const seen = new Set<string>();
   const files: string[] = [];
-  const messages = visibleMessages(bot);
+  const messages = visibleMessages(bot) ?? [];
   for (let index = messages.length - 1; index >= 0 && files.length < limit; index -= 1) {
     const digestFiles = messages[index]!.digest?.files;
     if (!digestFiles) continue;
@@ -45,7 +45,7 @@ export function sharedFileReferences(bot: Bot): Map<string, SharedFile> {
   const windows = cwd && (/^[a-z]:[\\/]/i.test(cwd) || cwd.startsWith("\\\\"));
   const spelling = (path: string) => windows ? path.replace(/\\/g, "/") : path;
   const prefix = typeof cwd === "string" ? `${spelling(cwd).replace(/\/+$/, "")}/` : undefined;
-  for (const message of [...visibleMessages(bot)].reverse()) {
+  for (const message of [...(visibleMessages(bot) ?? [])].reverse()) {
     if (message.role !== "bot" || message.kind !== "text") continue;
     const attached = splitMessageAttachments(message.attachments);
     const files = [

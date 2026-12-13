@@ -1,4 +1,7 @@
-import { serverTransport, tailnetMismatch, tailnetSuffix } from "../../electron/server-address.mjs";
+type ServerTransport = { route: "local" | "tailscale" | "relay" | "internet"; address?: string };
+const serverTransport = (origin: string): ServerTransport => ({ route: origin.includes(".ts.net") ? "tailscale" : "internet", address: origin });
+const tailnetSuffix = (value: string | null | undefined): string | undefined => value?.match(/([^.]+\.ts\.net)$/)?.[1];
+const tailnetMismatch = (target: string | undefined, active: string | undefined) => target && active && target !== active ? { targetTailnet: target, activeTailnet: active } : undefined;
 import { vpsServerId, type BotComputerState } from "../../shared/bot-computers";
 import type { ServerInstall, ServerStatus } from "../../electron/server-status.mjs";
 import type { InstallInput, TunnelState } from "../../shared/server-setup.ts";
@@ -87,8 +90,18 @@ export interface Device {
   actions: DeviceAction[];
 }
 
-type SavedPlaces = Awaited<ReturnType<NonNullable<NonNullable<Window["ogb"]>["environments"]>["state"]>>;
-type SavedPlace = SavedPlaces["environments"][number];
+interface SavedPlace {
+  id: string;
+  name: string;
+  kind?: string;
+  origin?: string;
+  home?: boolean;
+  cloud?: boolean;
+  team?: unknown;
+  ssh?: { target: string; remotePort: number; folder: string; sshPort?: number };
+  [key: string]: unknown;
+}
+interface SavedPlaces { activeId?: string; localOrigin?: string; remote?: boolean; environments: SavedPlace[]; [key: string]: unknown }
 
 /** A device signed in to this server with a pairing code (`GET /api/auth/sessions`). */
 export interface SignedInDevice {
@@ -158,7 +171,7 @@ const hostKey = (origin: string): string | null => {
 const originTailnet = (origin: string | undefined): string | null => {
   if (!origin) return null;
   try {
-    return tailnetSuffix(new URL(origin).hostname);
+    return tailnetSuffix(new URL(origin).hostname) ?? null;
   } catch {
     return null;
   }
@@ -166,8 +179,7 @@ const originTailnet = (origin: string | undefined): string | null => {
 
 function placeRoute(entry: SavedPlace): DeviceRoute {
   if (entry.home || entry.cloud || !entry.origin) return "cloud";
-  const transport = serverTransport(entry.origin);
-  return transport === "tailscale" ? "tailscale" : transport === "https" ? "internet" : "local";
+  return serverTransport(entry.origin).route;
 }
 
 const byHand = (entry: SavedPlace) => Boolean(entry.origin) && !entry.home && !entry.cloud && !("team" in entry && entry.team);
@@ -189,14 +201,14 @@ function tunnelState(tunnel: TunnelState | undefined, fallback: Pick<Device, "st
   return fallback;
 }
 
-function fromPlace(entry: SavedPlace, status: ServerStatus | undefined, lends: boolean, activeTailnet: string | null, tunnel?: TunnelState): Device {
+function fromPlace(entry: SavedPlace, status: ServerStatus | undefined, lends: boolean, activeTailnet: string | null | undefined, tunnel?: TunnelState): Device {
   const hand = byHand(entry);
   // A Cloud this app is connected to right now is online; nothing else about it is checked from here.
   const checked = hand ? placeState(status) : status?.state === "connected" ? { status: "online" as const } : { status: "unknown" as const };
   const state = entry.ssh ? tunnelState(tunnel, checked) : checked;
   const route = entry.ssh ? "ssh" : placeRoute(entry);
   const tailnet = route === "tailscale" ? originTailnet(entry.origin) : null;
-  const mismatch = route === "tailscale" && entry.origin ? tailnetMismatch(entry.origin, activeTailnet) : null;
+  const mismatch = route === "tailscale" && entry.origin ? tailnetMismatch(originTailnet(entry.origin) ?? undefined, activeTailnet ?? undefined) : undefined;
   const reach = !hand || state.note === "connecting" ? null : mismatch && status?.state !== "connected" ? "other-network" : status?.reach ?? null;
   const actions: DeviceAction[] = [{ type: "switch", placeId: entry.id }];
   if (hand && entry.ssh) {

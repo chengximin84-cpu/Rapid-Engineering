@@ -254,20 +254,6 @@ describe("a bot's conversations in its panel", () => {
     expect(host.querySelector('[aria-label="Main thread"]')).toBeNull();
   });
 
-  it("shows the machine each thread runs on in place of its last line on the page, fetching the last lines of the ones that are not open", async () => {
-    page(research({ tasks: tasks.filter((task) => ["who", "launch", "hiring"].includes(task.threadId)) }));
-    await settle();
-    const places = ["who", "launch", "hiring"].map((id) => row(id).querySelector("[data-thread-place]"));
-    expect(places.every((place) => place?.querySelector("svg") && place.textContent)).toBe(true);
-    expect(new Set(places.map((place) => place!.textContent)).size).toBe(1);
-    expect(row("who").textContent).not.toContain("You're the owner of this install");
-    expect(row("launch").textContent).not.toContain("Done. Want me to translate another post?");
-    expect(fixture.api.mock.calls.map(([path]) => path).sort()).toEqual([
-      "/api/threads/hiring/messages?limit=8",
-      "/api/threads/launch/messages?limit=8",
-    ]);
-    expect(fixture.api.mock.calls[0]![1]).toEqual({ background: true });
-  });
 
   it("leaves the place out when the threads run on this computer, keeping the second line only for who closed one", () => {
     const lead = { botId: "lead", name: "Lead", at: now };
@@ -283,22 +269,6 @@ describe("a bot's conversations in its panel", () => {
     }
   });
 
-  it("puts who closed a thread on its second line, beside the place, and drops Archived under the Archived heading", () => {
-    const lead = { botId: "lead", name: "Lead", at: now };
-    page(research({ tasks: tasks.map((task) => task.threadId === "deck" ? { ...task, closedBy: lead } : task.threadId === "gift" ? { ...task, archivedAt: now - 1000 } : task) }));
-    click(toggleOf("ended"));
-    click(toggleOf("archived"));
-    const deck = row("deck");
-    expect(deck.querySelector("[data-sidebar-thread-row] > span > span")!.textContent).not.toContain("closed by");
-    expect(deck.querySelector("[data-thread-meta] [data-thread-place]")).not.toBeNull();
-    expect(deck.querySelector("[data-thread-byline]")!.textContent).toBe("closed by Lead");
-    expect(row("gift").querySelector("[data-thread-byline]")).toBeNull();
-    expect(row("gift").textContent).not.toContain("Archived");
-    const input = host.querySelector<HTMLInputElement>("[data-conversations-query]")!;
-    type(input, "gift");
-    expect(row("gift").querySelector("[data-sidebar-thread-row] > span > span")!.textContent).toContain("Birthday gift ideas");
-    expect(row("gift").textContent).not.toContain("Archived");
-  });
 
   it("groups the page into Working, Settled, Ended and Archived, folding the last two", () => {
     const lead = { botId: "lead", name: "Lead", at: now };

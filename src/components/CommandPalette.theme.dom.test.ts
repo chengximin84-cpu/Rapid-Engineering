@@ -72,8 +72,8 @@ it("lists the command under Commands and wears Daylight from Midnight, saving th
   expect(document.querySelector('[role="dialog"]')!.textContent).toContain("Commands");
   flushSync(() => command()!.click());
   await settle();
-  expect(document.documentElement.dataset.skin).toBe("daylight");
-  expect(values.get("omb-skin")).toBe("daylight");
+  expect(document.documentElement.dataset.skin).toBe("jlc");
+  expect(values.get("omb-skin")).toBe("jlc");
   expect(document.querySelector('[role="dialog"]')).toBeNull();
 });
 
@@ -91,7 +91,7 @@ it("pins Midnight or Daylight when the theme followed the system, as Appearance 
   open("midnight");
   flushSync(() => command()!.click());
   await settle();
-  expect(values.get("omb-skin")).toBe("daylight");
+  expect(values.get("omb-skin")).toBe("jlc");
 });
 
 it("leaves the command out when the search does not name it", () => {

@@ -1,10 +1,8 @@
-// No playback during a Live call: the call's microphone would pick the note up.
 import { useEffect, useRef, useState } from "react";
 import { ChevronRight, Pause, Play } from "lucide-react";
 
 import { attachmentAudioUrl } from "@/lib/composer-attachments";
 import { t } from "@/lib/i18n";
-import { isLiveCallRunning, useLiveMedia } from "@/lib/live-call-media";
 import { speaker } from "@/lib/tts";
 import { cn } from "@/lib/cn";
 
@@ -44,7 +42,6 @@ export function VoiceNoteBubble({
   const [time, setTime] = useState(0);
   const [transcriptOpen, setTranscriptOpen] = useState(false);
   const transcript = attachment.text?.trim() ?? "";
-  const onLiveCall = isLiveCallRunning(useLiveMedia().phase);
 
   useEffect(() => { if (audioRef.current) { audioRef.current.playbackRate = playbackRate; audioRef.current.preservesPitch = true; } }, [playbackRate]);
   useEffect(() => () => releaseRef.current?.(), []);
@@ -66,8 +63,7 @@ export function VoiceNoteBubble({
       audio.pause();
       return;
     }
-    if (onLiveCall) return;
-    // Claim before play: the Speaker's stop() silences call mode and any other note first.
+    // Claim before play so any other local speech or voice note stops first.
     releaseRef.current?.();
     const release = speaker.claimExternalVoice(() => audio.pause());
     releaseRef.current = release;
@@ -112,10 +108,9 @@ export function VoiceNoteBubble({
         <button
           type="button"
           onClick={toggle}
-          disabled={onLiveCall && !playing}
-          aria-label={playing ? t("chat.voiceNote.pause") : onLiveCall ? t("chat.voiceNote.onLiveCall") : t("chat.voiceNote.play")}
-          title={playing ? t("chat.voiceNote.pause") : onLiveCall ? t("chat.voiceNote.onLiveCall") : t("chat.voiceNote.play")}
-          className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+          aria-label={playing ? t("chat.voiceNote.pause") : t("chat.voiceNote.play")}
+          title={playing ? t("chat.voiceNote.pause") : t("chat.voiceNote.play")}
+          className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-white transition-opacity hover:opacity-90"
         >
           {playing ? <Pause size={13} className="fill-current" /> : <Play size={13} className="translate-x-px fill-current" />}
         </button>

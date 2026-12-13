@@ -24,6 +24,7 @@ export const SKINS: readonly Skin[] = [
   { id: "dusk", name: "Dusk", tagline: "Muted plum after dark, calm and low-key." },
   { id: "daylight", name: "Daylight", tagline: "Midnight in reverse. Near-white, ink-black bubbles." },
   { id: "meadow", name: "Meadow", tagline: "Fresh white with a calm green. The MausBot look." },
+  { id: "jlc", name: "JLC", tagline: "White page, warm cream sidebar. The 极速工程 look." },
   { id: "pop", name: "Pop", tagline: "Cream paper, thick ink outlines, hard shadows. Chunky and cheerful." },
   { id: "halloween", name: "Halloween", tagline: "Plum after dark, lit in pumpkin orange. Bats optional." },
   { id: "diwali", name: "Diwali", tagline: "Indigo night, lit in marigold and diya gold. Fireworks optional." },
@@ -32,9 +33,9 @@ export const SKINS: readonly Skin[] = [
 
 /** "system" follows the OS between the light and dark skins below; anything else pins one skin. */
 export type SkinChoice = SkinId | "system";
-export const THEME_SKINS = { light: "daylight", dark: "midnight" } as const satisfies Record<"light" | "dark", SkinId>;
+export const THEME_SKINS = { light: "jlc", dark: "midnight" } as const satisfies Record<"light" | "dark", SkinId>;
 
-export const DEFAULT_SKIN_CHOICE: SkinChoice = "system";
+export const DEFAULT_SKIN_CHOICE: SkinChoice = "jlc";
 export const PRIOR_INSTALL_SKIN: SkinId = "midnight";
 
 const KEY = "omb-skin";
@@ -106,11 +107,6 @@ function paintSkin(id: SkinId): void {
   if (id === "aurora") paintAuroraField();
   syncBrowserChrome();
   for (const listener of listeners) listener();
-  // On Windows the caption buttons sit in a native overlay the main process paints, out of CSS's reach.
-  try {
-    void window.ogb?.applySkin?.(id)?.catch(() => undefined);
-  } catch {
-  }
 }
 
 function followSystem(follow: boolean): void {

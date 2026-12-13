@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
+import { productName } from "@/lib/brand";
 import { cn } from "@/lib/cn";
 import { introChips, introStaged, stageIntro, useWelcomingBot } from "@/lib/default-bot";
 import { offersNotificationChip, useNotificationStatus } from "@/lib/notification-status";
@@ -7,7 +8,6 @@ import { activeLocale, t } from "@/lib/i18n";
 import { detectSetupWithin, localSetupImport, setupImportApi } from "@/lib/setup-import";
 import { api, type Bot, type InstanceInfo, type Message } from "@/state/store";
 import { sameFields, useStoreSelector } from "@/state/store-select";
-import { useTeamPeople, type TeamPeople } from "@/state/team-people";
 import { freeFallback } from "../../shared/ai-ranking";
 import { greetingName } from "../../shared/greeting-name";
 import { followupText, type HelperFollowupFacts } from "../../shared/helper-followup";
@@ -40,11 +40,6 @@ export function introLines(input: { name: string; chief: boolean; person?: strin
 /** The follow-up in the viewer's language. */
 export function followupLine(facts: HelperFollowupFacts): string {
   return followupText(facts, (key, params) => t(key, params), (items) => new Intl.ListFormat(activeLocale(), { style: "long", type: "conjunction" }).format(items));
-}
-
-/** Who a User reads connects the AI, once the team's people are known; nothing for someone who can connect one themselves. */
-export function whoConnectsAi(team: Pick<TeamPeople, "people" | "admin"> | null): string | undefined {
-  return team && !team.admin ? team.people.find((person) => person.role === "owner")?.name ?? "" : undefined;
 }
 
 function thinksWith(bot: Bot | undefined, instances: readonly InstanceInfo[]): HelperFollowupFacts["ai"] {
@@ -124,10 +119,9 @@ export function SimpleHelperIntro({ botId, threadId, message, answered, followup
   const bot = state.bots.find((candidate) => candidate.id === botId);
   const team = bot?.defaultBot?.person ? state.config?.team?.name : undefined;
   const person = greetingName(state.config?.profile?.name) || undefined;
-  const lines = introLines({ name: bot?.name ?? "MausBot", chief: Boolean(bot?.chiefOfStaff), person, team });
+  const lines = introLines({ name: bot?.name ?? productName(), chief: Boolean(bot?.chiefOfStaff), person, team });
   const look = useLookAround(!answered);
   const ai = thinksWith(bot, state.instances);
-  const connects = whoConnectsAi(useTeamPeople());
 
   // A first run's intro plays once: it asks for the follow-up, which then stays in the conversation. One the person could
   // already see when the first run landed keeps its lines rather than vanishing to arrive again.
@@ -158,8 +152,7 @@ export function SimpleHelperIntro({ botId, threadId, message, answered, followup
   const local: HelperFollowupFacts | null = look.settled && (unsaved || !(first || due))
     ? { ai, apps: look.apps ?? [], bots: state.bots.filter((candidate) => !candidate.hidden && !candidate.defaultBot).length, routines: 0 }
     : null;
-  const said = followup?.helperFollowup ?? posted ?? local;
-  const facts = said && connects !== undefined ? { connects, ...said } : said;
+  const facts = followup?.helperFollowup ?? posted ?? local;
   const { shown, staged } = useArrival((first || due) && !seen.current, ai !== "none", facts !== null);
   const notifications = useNotificationStatus().status;
   if (hidden) return null;

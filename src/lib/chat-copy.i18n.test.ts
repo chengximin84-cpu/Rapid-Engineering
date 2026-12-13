@@ -42,7 +42,7 @@ describe("the memo key the transcript uses", () => {
     setLocale("de-AT");
     expect(activeLocale()).toBe("de");
     setLocale("xx-YY");
-    expect(activeLocale()).toBe("en");
+    expect(activeLocale()).toBe("zh");
   });
 });
 

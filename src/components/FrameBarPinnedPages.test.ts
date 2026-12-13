@@ -87,7 +87,7 @@ describe("pinned pages in the window's top bar", () => {
   it("draws nothing until a page is pinned, so the bar is the official one", async () => {
     await mount(createElement(WindowFrameBar));
     expect(host.querySelector("[data-frame-bar-pages]")).toBeNull();
-    expect([...host.querySelectorAll("button")].map((button) => button.getAttribute("aria-label"))).toEqual(["Hide your computers", "Settings"]);
+    expect([...host.querySelectorAll("button")].map((button) => button.getAttribute("aria-label"))).toEqual(["Settings"]);
   });
 
   it("fits every name in the bar's free half and opens the page its name belongs to", async () => {
@@ -116,19 +116,6 @@ describe("pinned pages in the window's top bar", () => {
     expect(fixture.dispatch).toHaveBeenCalledWith({ type: "showWebPanel", id: "panel-1" });
   });
 
-  it("decides again once main names the place, which arrives after the bar draws", async () => {
-    setWebPanels(PANELS);
-    layout(1400, 1200, 104, 300);
-    let answer: (place: unknown) => void = () => {};
-    const pending = new Promise((resolve) => { answer = resolve; });
-    Object.assign(window, { ogb: { workspaces: { state: () => pending, onChanged: () => () => {}, menu: async () => {} } } });
-    await mount(createElement(WindowFrameBar));
-    expect(host.querySelector("[data-frame-bar-page]"), "no place name yet: the names fit").toBeTruthy();
-    await act(async () => { answer({ local: true, name: "This computer" }); await pending; });
-    await act(async () => { await Promise.resolve(); });
-    expect(host.querySelector("[data-frame-bar-page]"), "with the place name in, the names fold into one button").toBeNull();
-    expect(host.querySelector("[data-frame-bar-pages] [aria-haspopup]")).toBeTruthy();
-  });
 
   it("names the open page", async () => {
     setWebPanels(PANELS);

@@ -21,9 +21,6 @@ export function VpsConnection() {
     <div data-vps-connection className="flex flex-col gap-2">
       <p className="text-[12px] leading-4 text-ink-secondary">
         {t("keys.vps.introBefore", { app: productName() })}
-        <a href="https://github.com/milind-soni/OpenMausBot/blob/main/docs/byo-vps.md" target="_blank" rel="noopener noreferrer" className="text-accent-text hover:underline">
-          {t("keys.vps.descLink")}
-        </a>
         {t("keys.vps.introAfter")}
       </p>
       <p className="text-[12px] leading-4 text-ink-secondary">{t("keys.vps.tailscaleToo")}</p>
@@ -74,7 +71,7 @@ function AddDefault({ onNotice }: { onNotice: (notice: string | null) => void })
 function ServerLink({ server }: { server: VpsNamedServer }) {
   const shell = useContext(SettingsShellContext);
   const dispatch = useStoreDispatch();
-  const open = () => (shell ? shell.go("devices", sshServerAnchor(server.sshAlias)) : dispatch({ type: "toggleAppSettings", open: true, section: "devices" }));
+  const open = () => (shell ? shell.go("overview", sshServerAnchor(server.sshAlias)) : dispatch({ type: "toggleAppSettings", open: true, section: "overview" }));
   return (
     <button type="button" data-vps-server-link={server.sshAlias} onClick={open} aria-label={t("keys.vps.servers.editIn", { name: server.name })}
       className="-mx-2 flex min-h-10 w-[calc(100%+16px)] cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-start hover:bg-ink/[0.03] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus">

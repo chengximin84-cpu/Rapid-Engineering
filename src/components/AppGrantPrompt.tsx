@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { X, Search } from "lucide-react";
 
 import { appSwitchPatch, botAppScope } from "@/lib/bot-app-access";
@@ -9,7 +10,6 @@ import { type Action, type Bot, type InstanceInfo } from "@/state/store";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { EMAIL_SLUG } from "../../shared/email";
 import { BotAvatar } from "./Avatar";
-import { UndoToast } from "./bot-access/ShareBotButton";
 import { BotSwitch } from "./bot-panel/rows";
 
 let connectingFromBot: string | null = null;
@@ -51,19 +51,22 @@ export function AppGrantNotice() {
   const dispatch = useStoreDispatch();
   const shown = useSyncExternalStore(subscribe, () => notice, () => null);
   const done = useCallback(() => showAppGrantNotice(null), []);
+  useEffect(() => {
+    if (!shown) return;
+    const timer = window.setTimeout(done, 6000);
+    return () => window.clearTimeout(timer);
+  }, [shown, done]);
   if (!shown) return null;
-  return (
-    <UndoToast
-      key={shown.text}
-      text={shown.text}
-      actionLabel={t("apps.usedByChange")}
-      onUndo={async () => {
+  return createPortal(
+    <div role="status" data-access-toast className="fixed bottom-4 start-[calc(var(--rail-beside,0px)_+_1rem)] z-[60] flex max-w-[340px] items-center gap-3 rounded-xl border border-hairline/50 bg-card px-3.5 py-2.5 text-[13px] text-ink shadow-xl animate-fade-in motion-reduce:animate-none">
+      <span className="min-w-0 line-clamp-2">{shown.text}</span>
+      <button type="button" onClick={() => {
         changeRequested = shown.slug;
         dispatch({ type: "togglePlugins", open: true, surface: "apps" });
-        tell();
-      }}
-      onDone={done}
-    />
+        done();
+      }} className="shrink-0 rounded-md px-1.5 py-0.5 font-medium text-accent-text hover:bg-ink/[0.06]">{t("apps.usedByChange")}</button>
+    </div>,
+    document.body,
   );
 }
 

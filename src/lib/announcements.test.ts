@@ -7,7 +7,7 @@ vi.mock("@/lib/analytics", () => ({ track: vi.fn(), emailGateDone: () => true })
 vi.mock("@/state/store", () => ({ api: vi.fn() }));
 import { track } from "@/lib/analytics";
 import {
-  announcementConditions, announcementPlan, announcementPlatform, announcementSurface, cardSeen, hintsWith, lastSponsorDay, launchAnnouncement, markLaunchAnnouncement,
+  announcementConditions, announcementPlatform, cardSeen, hintsWith, lastSponsorDay, launchAnnouncement, markLaunchAnnouncement,
   pickAnnouncement, providersRestricted, rememberCardSeen, rememberSponsorDay, reportAnnouncement, seenKey, SPONSOR_CARDS_FOR_TEAM_MEMBERS, SPONSOR_REST_DAYS,
   sponsorDayKey, type PickContext, type SeenRecord,
 } from "./announcements";
@@ -145,17 +145,6 @@ describe("what the page knows", () => {
     expect(announcementPlatform(undefined)).toBeNull();
   });
 
-  it("the surface and the plan", () => {
-    expect(announcementSurface(true, false)).toBe("desktop");
-    expect(announcementSurface(false, true)).toBe("cloud");
-    expect(announcementSurface(false, false)).toBe("server");
-    expect(announcementPlan("cloud", null, true)).toBe("team");
-    expect(announcementPlan("cloud", null, false)).toBe("cloud");
-    expect(announcementPlan("server", null, false)).toBeUndefined();
-    expect(announcementPlan("desktop", { kind: "connecting" }, false)).toBeNull();
-    expect(announcementPlan("desktop", { kind: "free" }, false)).toBe("none");
-    expect(announcementPlan("desktop", { kind: "paid", label: "Pro", checking: false }, false)).toBe("cloud");
-  });
 
   it("the conditions a tip may ask for", () => {
     const state = (config: unknown, bots: unknown[], routines: unknown[], ready = true) =>

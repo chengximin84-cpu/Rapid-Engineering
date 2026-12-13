@@ -17,12 +17,11 @@ describe("the places bots cite", () => {
     expect(ids).toEqual([...SETTINGS_PAGES.map((page) => `page:${page.id}`), ...SETTINGS_INDEX.map((entry) => entry.id), "advanced-mode", "sidebar"]);
   });
 
-  it("name a row by its page, its section and its own label, and say where Simple mode shows it", () => {
+  it("names each remaining row by its page, section and own label", () => {
     const place = (id: string) => (SETTINGS_PLACES as readonly SettingsPlace[]).find((one) => one.id === id);
     expect(place("keys")).toMatchObject({ path: "Settings → AI → Other services" });
-    expect(place("wifi")).toMatchObject({ path: "Settings → Devices → How your phone reaches this computer → Same Wi-Fi", only: "the desktop app, on this computer's own page" });
-    expect(place("language")).toMatchObject({ path: "Settings → General → Language", advanced: true, simplePath: "Settings → This app → Language" });
-    expect(place("this-week")?.path).toBe("Settings → Plan & billing → This week");
-    expect(place("apps")?.path).toMatch(/^the Apps panel/);
+    expect(place("language")).toMatchObject({ path: "Settings → General → Language", advanced: true });
+    expect(place("storage")).toMatchObject({ path: "Settings → Data → Storage", advanced: true });
+    expect(place("bot-settings")?.path).toMatch(/^a bot's own Settings/);
   });
 });

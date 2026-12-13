@@ -1,10 +1,8 @@
 import { useState } from "react";
-import { AppWindow, Bell, Bot as BotIcon, Cloud, Download, Mail, Smartphone, Sparkles, type LucideIcon } from "lucide-react";
+import { AppWindow, Bell, Bot as BotIcon, Download, Mail, Sparkles, type LucideIcon } from "lucide-react";
 
-import { track } from "@/lib/analytics";
 import { INTRO_CHIPS, setupSteps, type IntroChip, type SetupStep } from "@/lib/default-bot";
 import { t } from "@/lib/i18n";
-import { phonePairingSettingsAction } from "@/lib/phone-pairing";
 import type { LocaleKey } from "@/locales";
 import type { Action } from "@/state/store";
 import { sameFields, useStoreDispatch, useStoreSelector } from "@/state/store-select";
@@ -17,22 +15,16 @@ const STEPS: Record<SetupStep, { label: LocaleKey; icon: LucideIcon }> = {
   ai: { label: "helperIntro.step.ai", icon: Sparkles },
   bots: { label: "helperIntro.step.bots", icon: BotIcon },
   apps: { label: "helperIntro.step.apps", icon: AppWindow },
-  phone: { label: "helperIntro.step.phone", icon: Smartphone },
-  cloud: { label: "helperIntro.step.cloud", icon: Cloud },
 };
 
-/** Each step opens the app's own flow for it. */
 export function setupAction(step: SetupStep): Action {
   switch (step) {
     case "ai": return { type: "toggleAppSettings", open: true, section: "engines" };
     case "bots": return { type: "newBot" };
     case "apps": return { type: "togglePlugins", open: true, surface: "apps" };
-    case "phone": return phonePairingSettingsAction();
-    case "cloud": return { type: "openCloudAdd", source: "app_onboarding" };
   }
 }
 
-/** What is left to set up, under MausBot's intro on a new install (Advanced mode). */
 export function HelperSetup() {
   const { aiReady, ownBots, onCloud, team } = useStoreSelector((s) => ({
     aiReady: s.instances.some(engineReady),
@@ -56,10 +48,7 @@ export function HelperSetup() {
         {steps.map((step) => {
           const { label, icon: Icon } = STEPS[step];
           return (
-            <button key={step} type="button" data-helper-step={step} onClick={() => {
-              if (step === "cloud") track("onboarding_cloud", { action: "start_trial" });
-              dispatch(setupAction(step));
-            }}
+            <button key={step} type="button" data-helper-step={step} onClick={() => dispatch(setupAction(step))}
               className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-3 py-1.5 text-[13px] font-medium text-ink hover:bg-accent/20">
               <Icon size={14} aria-hidden="true" className="text-accent" />{t(label)}
             </button>
@@ -74,19 +63,14 @@ const CHIPS: Record<IntroChip, { label: LocaleKey; icon: LucideIcon }> = {
   ai: { label: "helperIntro.chip.ai", icon: Sparkles },
   apps: { label: "helperIntro.chip.mail", icon: Mail },
   import: { label: "helperIntro.chip.skills", icon: Download },
-  phone: { label: "helperIntro.chip.phone", icon: Smartphone },
   notify: { label: "helperIntro.chip.notify", icon: Bell },
-  cloud: { label: "helperIntro.chip.cloud", icon: Cloud },
 };
 
-/** Each chip opens the app's own flow for it; Connect an AI opens its dialog in place (IntroChips). */
 export function chipAction(chip: Exclude<IntroChip, "ai">): Action {
   switch (chip) {
     case "apps": return { type: "togglePlugins", open: true, surface: "apps" };
     case "import": return { type: "toggleAppSettings", open: true, section: "import" };
-    case "phone": return phonePairingSettingsAction();
     case "notify": return { type: "toggleAppSettings", open: true, section: "notifications" };
-    case "cloud": return { type: "openCloudAdd", source: "app_onboarding" };
   }
 }
 
@@ -98,8 +82,6 @@ function IntroConnectAi({ onClose }: { onClose: () => void }) {
   </ConnectAiPlaceContext.Provider>;
 }
 
-/** What is still missing, as chips under MausBot's follow-up (Simple mode): at most INTRO_CHIPS, and one that was tapped
- * leaves for the next. */
 export function IntroChips({ chips }: { chips: readonly IntroChip[] }) {
   const dispatch = useStoreDispatch();
   const [tapped, setTapped] = useState<ReadonlySet<IntroChip>>(new Set());
@@ -108,7 +90,6 @@ export function IntroChips({ chips }: { chips: readonly IntroChip[] }) {
   const tap = (chip: IntroChip) => {
     setTapped((now) => new Set([...now, chip]));
     if (chip === "ai") return setConnecting(true);
-    if (chip === "cloud") track("onboarding_cloud", { action: "start_trial" });
     dispatch(chipAction(chip));
   };
   return (

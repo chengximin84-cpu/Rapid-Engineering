@@ -63,7 +63,6 @@ export async function loadDesktopCapabilities(): Promise<DesktopCapabilities> {
   } catch {
     loaded = browserCapabilities;
   }
-  // An IPC push may have delivered newer readiness meanwhile; never let this older response replace it.
   if (cacheRevision !== revisionAtStart && cached) return cached;
   cached = loaded;
   return cached;

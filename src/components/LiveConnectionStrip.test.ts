@@ -87,16 +87,6 @@ it("asks again when the help text appears, in case the first probe could not rea
   expect(session.noteRefusedRequest).toHaveBeenCalledTimes(2);
 });
 
-it("never asks an offline device or a sleeping Cloud", async () => {
-  draw(false);
-  act(() => { window.dispatchEvent(new Event("offline")); });
-  await act(async () => { await vi.advanceTimersByTimeAsync(CONNECTION_HELP_AFTER_MS); });
-  expect(session.noteRefusedRequest).not.toHaveBeenCalled();
-  act(() => { window.dispatchEvent(new Event("online")); markCloudAsleep(); });
-  draw(false);
-  await act(async () => { await vi.advanceTimersByTimeAsync(CONNECTION_HELP_AFTER_MS); });
-  expect(session.noteRefusedRequest).not.toHaveBeenCalled();
-});
 
 it("cancels delayed help when an initial connection recovers", async () => {
   draw(false, false);

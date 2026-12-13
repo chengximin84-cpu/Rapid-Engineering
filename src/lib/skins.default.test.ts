@@ -40,19 +40,17 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe("default skin", () => {
-  it("opens a fresh install following the computer's light or dark setting, in Simple mode, and keeps following it", async () => {
-    expect(await boot()).toEqual({ skin: "daylight", advanced: false, stored: "system" });
-    values.set("omb-installed", "2026-10-17T00:00:00.000Z");
-    os.dark = true;
-    expect(await boot()).toEqual({ skin: "midnight", advanced: false, stored: "system" });
+  it("opens a fresh install on the default JLC skin in Simple mode", async () => {
+    expect(await boot()).toEqual({ skin: "jlc", advanced: false, stored: "jlc" });
   });
 
-  it("switches between Daylight and Midnight when the computer does, while following it", async () => {
+  it("switches between JLC and Midnight when following the computer", async () => {
+    values.set("omb-skin", "system");
     await boot();
     setOsDark(true);
     expect(document.documentElement.dataset.skin).toBe("midnight");
     setOsDark(false);
-    expect(document.documentElement.dataset.skin).toBe("daylight");
+    expect(document.documentElement.dataset.skin).toBe("jlc");
   });
 
   it("stops following the computer once someone picks a skin", async () => {
@@ -91,9 +89,9 @@ describe("default skin", () => {
     const [{ SkinPicker }, { ThemeRow }] = await Promise.all([import("@/components/SkinPicker"), import("@/components/ThemeRow")]);
     const picker = renderToStaticMarkup(createElement(SkinPicker));
     const pressed = [...picker.matchAll(/aria-pressed="true"[\s\S]*?<div class="text-\[13px\] font-medium text-ink">([^<]+)</g)].map(([, name]) => name);
-    expect(pressed).toEqual(["Midnight"]);
+    expect(pressed).toEqual(["JLC"]);
     const theme = renderToStaticMarkup(createElement(ThemeRow));
-    expect([...theme.matchAll(/aria-checked="true"[^>]*>([^<]+)</g)].map(([, label]) => label)).toEqual(["System"]);
+    expect([...theme.matchAll(/aria-checked="true"[^>]*>([^<]+)</g)].map(([, label]) => label)).toEqual(["Light"]);
   });
 
   it("reports the chosen skin in Settings as a checked radio, not a pressed button", async () => {

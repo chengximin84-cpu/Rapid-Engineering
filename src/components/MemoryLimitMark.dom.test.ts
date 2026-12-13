@@ -70,12 +70,6 @@ it("shows the red mark only once memory is past the limit", async () => {
   expect(host.querySelector("[data-memory-ok]")).not.toBeNull();
 });
 
-it("does not ask a placed bot", async () => {
-  await act(async () => { root.render(createElement(Probe, { botId: "cloud:abc" })); });
-  await settle();
-  expect(fetchMemoryCapacity).not.toHaveBeenCalled();
-  expect(host.querySelector("[data-memory-limit]")).toBeNull();
-});
 
 it("derives the warning in the active language instead of keeping the fetched one", async () => {
   vi.mocked(fetchMemoryCapacity).mockResolvedValue({ index: overview(true).index });

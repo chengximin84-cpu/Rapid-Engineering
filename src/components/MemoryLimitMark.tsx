@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { CircleAlert } from "lucide-react";
 
-import { isPlaceId } from "@/lib/place-chat";
 import { fetchMemoryCapacity, memoryLimitLabel, readMemoryCapacityLoad, subscribeMemoryCapacity, type MemoryCapacityLoad } from "@/lib/memory";
 import { useActiveLocale } from "@/lib/use-active-locale";
 
@@ -14,7 +13,7 @@ export function useMemoryLimitLabel(botId: string, busy: boolean, settingsOpen: 
     setIndex(null);
   }
   useEffect(() => {
-    if (!botId || isPlaceId(botId)) return;
+    if (!botId) return;
     let live = true;
     let capacityPublished = false;
     const unsubscribe = subscribeMemoryCapacity((changedBotId, capacity) => {

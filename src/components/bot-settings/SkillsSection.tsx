@@ -3,7 +3,6 @@ import { t } from "@/lib/i18n";
 import { joinSkillScanWarnings } from "@/lib/skill-scan-warning";
 import { relayLink } from "@/lib/relay-server";
 import { skillImportLines } from "@/lib/skill-import";
-import { isPlaceId } from "@/lib/place-chat";
 import type { SkillFolderProblem, SkillImportSummary } from "../../../shared/skill-import";
 import type { LocaleKey } from "@/locales";
 import { useEffect, useRef, useState } from "react";
@@ -393,7 +392,7 @@ export function SkillsSection({ bot }: { bot: Bot }) {
   const featureEnabled = skillAuthoringEnabled(state.config);
   const libraryOn = skillsLibraryEnabled(state.config);
   // A bot of another place: the person's other bots there are not the one open here.
-  const placed = isPlaceId(bot.id);
+  const placed = false;
   const {
     skills, staged, loading, working, setWorking, error, setError, note, reviewing, setReviewing, refresh, toggle, enableReviewed, putOnAllBots,
     libraryPool, addFromLibrary, setAddFromLibrary, assignmentBusy, addToBot,

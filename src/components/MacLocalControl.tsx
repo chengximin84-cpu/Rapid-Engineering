@@ -18,7 +18,7 @@ export function hideMacLocalControlUntilRelaunch() {
 }
 
 export async function openMacControlSettings(
-  open: (pane: "accessibility" | "screen") => Promise<void> | undefined = (pane) => window.ogb?.permOpenSettings?.(pane),
+  open: (pane: "accessibility" | "screen") => Promise<void> | undefined = (pane) => window.ogb?.permOpenSettings?.(pane).then(() => undefined),
 ) {
   await open("accessibility");
   if (hiddenUntilRelaunch) return;

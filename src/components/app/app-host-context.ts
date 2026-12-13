@@ -1,6 +1,7 @@
 // Style variables are read resolved from the live document, so every skin maps without a table per skin: a
 // frame cannot see this document's custom properties.
 import { appVersion } from "@/lib/app-links";
+import { productName } from "@/lib/brand";
 import { readColorScheme, type ColorScheme } from "@/lib/color-scheme";
 import { activeLocale } from "@/lib/i18n";
 import type { AppHostContext } from "../../../shared/app-frame/bridge";
@@ -123,6 +124,6 @@ export function appHostContext(args: { width: number; maxHeight: number }): AppH
     ...(timeZone ? { timeZone } : {}),
     platform: appPlatform(),
     deviceCapabilities: { touch: matches("(pointer: coarse)") || (typeof navigator !== "undefined" && navigator.maxTouchPoints > 0), hover: matches("(hover: hover)") },
-    userAgent: `MausBot/${appVersion()}`,
+    userAgent: `${productName()}/${appVersion()}`,
   };
 }

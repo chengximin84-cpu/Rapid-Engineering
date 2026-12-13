@@ -149,7 +149,7 @@ function deviceFromUserAgent(userAgent: string): { browser: DeviceBrowser; os?: 
 }
 
 /** The desktop app's window is Chromium too, so its user agent alone would name it Chrome. */
-export function defaultDeviceLabel(userAgent: string = navigator.userAgent, desktopApp = typeof window !== "undefined" && Boolean(window.ogb?.workspaces)): string {
+export function defaultDeviceLabel(userAgent: string = navigator.userAgent, desktopApp = typeof window !== "undefined" && Boolean(window.ogb?.app)): string {
   const { browser, os } = deviceFromUserAgent(userAgent);
   const browserName = desktopApp ? productName() : t(`pair.deviceBrowser.${browser}`);
   if (!os) return browserName;

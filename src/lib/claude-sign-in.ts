@@ -18,14 +18,14 @@ const DEFAULT_SIGN_IN_COMMAND = "claude auth login";
 type ClaudeAccount = NonNullable<InstanceInfo["snapshot"]["account"]>;
 
 /** A Claude plan account a person signs in to themselves: not an API-key, endpoint or company-managed one. */
-export function claudePlanAccount(instance: Pick<InstanceInfo, "driverKind" | "access" | "readOnly" | "ownSignIn" | "managed">): boolean {
+export function claudePlanAccount(instance: Pick<InstanceInfo, "driverKind" | "access" | "readOnly" | "managed">): boolean {
   return instance.driverKind === "claudeAgent" && instance.access !== "api" && instance.access !== "custom"
-    && !instance.managed && (!instance.readOnly || instance.ownSignIn === true);
+    && !instance.managed && !instance.readOnly;
 }
 
-/** A person's own sign-in on a Team Cloud is always made through the page. */
-export function claudeWayFor(instance: Pick<InstanceInfo, "ownSignIn">, way: ClaudeSignInWay): ClaudeSignInWay {
-  return instance.ownSignIn ? "in-app" : way;
+/** This local app has no team clouds: sign-in is always the way this computer offers. */
+export function claudeWayFor(_instance: InstanceInfo, way: ClaudeSignInWay): ClaudeSignInWay {
+  return way;
 }
 
 /** Whether this viewer is offered Claude's sign-in for `instance`: Terminal at the computer itself, else the two steps

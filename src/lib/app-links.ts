@@ -1,40 +1,15 @@
 export const APP_NAME = "OpenMausBot";
-export const APP_REPOSITORY = "https://github.com/milind-soni/OpenMausBot";
-export const DOCS_URL = `${APP_REPOSITORY}/tree/main/docs`;
-export const HELP_CENTER_URL = DOCS_URL;
-export const APPROVAL_LEVELS_URL = `${APP_REPOSITORY}/blob/main/docs/approval-levels.md`;
-export const PASSKEY_HELP_URL = "https://docs.openmausbot.com/docs/troubleshooting/google-sign-in-cloud-browser";
+export const HELP_CENTER_URL = "/docs";
+export const APPROVAL_LEVELS_URL = "/docs/approval-levels.md";
+export const PASSKEY_HELP_URL = "/docs/troubleshooting/google-sign-in-cloud-browser";
 /** What "Share usage data and fetch website icons" and "Daily check-in" send, and every host the app contacts. */
-export const PRIVACY_DOCS_URL = "https://docs.openmausbot.com/docs/security/analytics";
-export const FEEDBACK_URL = "https://discord.gg/9Wb8MEpXRs";
-export const RELEASES_URL = `${APP_REPOSITORY}/releases`;
-export const PRICING_URL = "https://www.openmausbot.com/pricing";
-/** The website's Team plans: `#teams` opens the pricing page on its Team tab. */
-export const TEAM_PLANS_URL = `${PRICING_URL}#teams`;
-export const CLOUD_PLAN_URL = "https://cloud.openmausbot.com/cloud";
-/** The Admin's team People page (openmaus-cloud docs/team-seats.md): people, seats and roles are managed there, never in
- * the app. `invite` opens its invite box (Owner and Admins); `seats` its seat stepper (the Owner, whose card pays). */
-export const TEAM_PEOPLE_PAGES = { invite: "people?do=invite", seats: "people?do=seats" } as const;
-/** `cloudPage`: the Admin's Cloud pages for this team's Cloud (`<admin origin>/cloud`), sent by the server. */
-export function teamPeoplePage(team: { id: string; cloudPage?: string } | null | undefined, open: keyof typeof TEAM_PEOPLE_PAGES = "invite"): string | null {
-  const base = serverBase(team?.cloudPage);
-  return team && base ? `${base}/team/${encodeURIComponent(team.id)}/${TEAM_PEOPLE_PAGES[open]}` : null;
-}
-/** The team's admin pages on MausBot Cloud: people, apps, usage, rules and settings. */
-export function teamAdminPage(team: { id: string; cloudPage?: string } | null | undefined): string | null {
-  const base = serverBase(team?.cloudPage);
-  return team && base ? `${base}/team/${encodeURIComponent(team.id)}` : null;
-}
-/** A server-supplied base address, kept as the server wrote it but only when it is a web address. */
-function serverBase(value: string | undefined): string | null {
-  return value && safeHttpUrl(value) ? value.replace(/\/+$/, "") : null;
-}
+export const PRIVACY_DOCS_URL = "/docs/security/analytics";
+
 export function withSource(url: string, source: string): string {
   const target = new URL(url);
   target.searchParams.set("src", source);
   return target.href;
 }
-export const LICENSE_URL = `${APP_REPOSITORY}/blob/main/LICENSE`;
 
 export function appVersion(): string {
   return typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "dev";

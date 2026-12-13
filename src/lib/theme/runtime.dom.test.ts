@@ -24,7 +24,7 @@ afterEach(() => {
 
 // The real skins set --code-color-scheme per skin; this stands in for them so paint() reads the worn skin's mode.
 const skinModes = document.createElement("style");
-skinModes.textContent = ':root[data-skin="daylight"] { --code-color-scheme: light; } :root[data-skin="midnight"] { --code-color-scheme: dark; }';
+skinModes.textContent = ':root[data-skin="daylight"], :root[data-skin="jlc"] { --code-color-scheme: light; } :root[data-skin="midnight"] { --code-color-scheme: dark; }';
 document.head.append(skinModes);
 
 async function wear(theme: ThemeFile, skinChoice: string) {
@@ -69,7 +69,7 @@ it("follows the system's light or dark change while a theme with both blocks is 
   skins.applySkinChoice("system");
   expect(document.documentElement.dataset.skin).toBe("midnight");
   expect(appColor()).toBe("#121212");
-  for (const [nowDark, skin, canvas] of [[false, "daylight", "#ffffff"], [true, "midnight", "#121212"]] as const) {
+  for (const [nowDark, skin, canvas] of [[false, "jlc", "#ffffff"], [true, "midnight", "#121212"]] as const) {
     dark = nowDark;
     for (const listener of onChange) listener();
     expect(document.documentElement.dataset.skin).toBe(skin);
@@ -88,15 +88,6 @@ it("drops the interface tracking for a theme with its own font, and brings it ba
   expect(root.style.getPropertyValue("--tracking-ui")).toBe("");
 });
 
-it("tells the window's rail how the page looks, the skin and what the theme painted, and nothing once the theme comes off", async () => {
-  const showLook = vi.fn();
-  vi.stubGlobal("ogb", { rail: { showLook } });
-  await wear({ name: "Serif", font: "Georgia, serif", colors: { frame: "#101418" } }, "daylight");
-  expect(showLook).toHaveBeenLastCalledWith({ skin: "daylight", paint: { "--color-frame": "#101418", "--font-sans": "Georgia, serif", "--tracking-ui": "0" } });
-  const runtime = await import("./runtime");
-  runtime.wearTheme(null);
-  expect(showLook).toHaveBeenLastCalledWith({ skin: "daylight", paint: {} });
-});
 
 it("wears another page's look in place of its own theme, dropping what that look no longer paints", async () => {
   const root = document.documentElement;

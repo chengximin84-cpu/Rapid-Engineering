@@ -166,7 +166,7 @@ function beforeSend(event: CaptureResult | null): CaptureResult | null {
 }
 
 export function analyticsSurface(): "local" | "server" {
-  return globalThis.window?.ogb?.environments ? "local" : "server";
+  return "local";
 }
 
 function whenReady(call: (ph: PostHog) => void) {

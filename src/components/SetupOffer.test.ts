@@ -175,15 +175,6 @@ describe("while the bot waits for what to set itself up for", () => {
     expect(setupRequestPlaceholder(waiting, "t1")).toBe("Tell Ava what you'd like help with");
   });
 
-  it("is only the presser's where people share the place", () => {
-    const theirs = bot({ tasks: [{ threadId: "t1", title: "New thread", createdAt: 1, setupRequest: { at: 2, by: "member-a" } }] });
-    fixture.reactor = "member-b";
-    expect(renderChip(theirs).html).toBe("");
-    expect(setupRequestPlaceholder(theirs, "t1")).toBeUndefined();
-    fixture.reactor = "member-a";
-    expect(renderChip(theirs).html).toContain("Ava is ready to be set up");
-    expect(setupRequestPlaceholder(theirs, "t1")).toBe("Tell Ava what you'd like help with");
-  });
 
   it("shows nothing in a conversation that is not waiting", () => {
     expect(renderChip(bot()).html).toBe("");
@@ -205,30 +196,7 @@ describe("a team bot's first open", () => {
   };
   beforeEach(() => { fixture.config = { team: { id: "acme", name: "Acme" } }; });
 
-  it("says one line and asks about its department instead of offering one person's errands", async () => {
-    fixture.bots = [bot({ name: "Echo", section: "Marketing", access: { everyone: "none", people: {} }, yourAccess: "edit" })];
-    const view = starter();
-    expect(view.html).toContain("Ask Echo anything");
-    expect(view.html).not.toContain("Pick a starting point");
-    expect(view.html).not.toContain("Plan my trips");
-    expect(view.suggestions.map((node) => nodes(node.props.children as ReactNode)[0]!.props.children)).toEqual([
-      "What can you help Marketing with?", "Draft this week's plan for Marketing", "Turn my notes into a short update for Marketing",
-    ]);
-    (view.suggestions[1]!.props.onClick as () => void)();
-    expect(fixture.drafts, "a pick only fills the message box").toHaveBeenCalledWith("bot:b1:t1", "Draft this week's plan for Marketing");
-    expect(fixture.api).not.toHaveBeenCalled();
-    expect(fixture.focus).toHaveBeenCalledOnce();
-  });
 
-  it("names the team for a bot shared with everyone, and says nothing once it has instructions or a first message", () => {
-    fixture.bots = [bot({ name: "Seedling", access: { everyone: "chat", people: {} }, yourAccess: "edit" })];
-    expect(starter().html).toContain("What can you help Acme with?");
-    fixture.bots = [bot({ name: "Seedling", soul: "Plan launches.", access: { everyone: "chat", people: {} }, yourAccess: "edit" })];
-    expect(starter().html).toBe("");
-    fixture.bots = [bot({ name: "Seedling", access: { everyone: "chat", people: {} }, yourAccess: "edit" })];
-    const asked = { id: "u1", role: "user", kind: "text", at: 3, text: "Hello" } as Message;
-    expect(starter(offered, [offered, asked]).html).toBe("");
-  });
 
   it("keeps the starting-point card for a person's own bot on the team", () => {
     fixture.bots = [bot({ createdBy: "olive@acme.test", access: { everyone: "none", people: {} }, yourAccess: "edit" })];

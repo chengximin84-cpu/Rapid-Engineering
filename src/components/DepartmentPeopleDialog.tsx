@@ -13,11 +13,15 @@ import { api } from "@/state/store";
 import { sameFields, useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { MENU_ROW, MENU_SHEET } from "./menu-recipe";
 import { SidebarPopoverMenu } from "./SidebarPopoverMenu";
-import { PersonFace } from "./TeamOwner";
 
 const NOBODY: DepartmentPerson[] = [];
 
-const face = (name: string, email: string, size: number) => <PersonFace person={{ name, email, role: "" }} size={size} />;
+const face = (name: string, _email: string, size: number) => (
+  <span aria-hidden="true" style={{ width: size, height: size, fontSize: Math.max(10, Math.round(size * 0.45)) }}
+    className="inline-flex shrink-0 items-center justify-center rounded-full bg-control font-medium text-ink-secondary">
+    {(name.trim()[0] ?? "?").toUpperCase()}
+  </span>
+);
 
 type Choice = { kind: "member"; member: OrganizationMember } | { kind: "invite"; person: DepartmentPerson };
 

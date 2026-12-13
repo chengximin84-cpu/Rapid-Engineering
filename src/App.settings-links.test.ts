@@ -40,24 +40,11 @@ it("main's request for This computer's update or sign-out page opens Settings on
   const done = renderAt("/");
   try {
     fromMain?.("app");
-    fromMain?.("account");
     fromMain?.(undefined);
     expect(settingsOpened()).toEqual([
-      { type: "toggleAppSettings", open: true, section: "app" },
-      { type: "toggleAppSettings", open: true, section: "account" },
+      { type: "toggleAppSettings", open: true },
       { type: "toggleAppSettings", open: true },
     ]);
   } finally { done(); }
 });
 
-it("main's request for the phone page opens the phone pairing, as the phone link does", () => {
-  const done = renderAt("/");
-  try {
-    fromMain?.("phone");
-    expect(settingsOpened()).toEqual([{ type: "toggleAppSettings", open: true, section: "phone", phonePairing: true }]);
-  } finally { done(); }
-  const linked = renderAt("/?desktop-settings=phone");
-  try {
-    expect(settingsOpened()).toEqual([{ type: "toggleAppSettings", open: true, section: "phone", phonePairing: true }]);
-  } finally { linked(); }
-});

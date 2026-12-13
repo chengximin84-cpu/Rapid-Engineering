@@ -1,11 +1,9 @@
-import { BookmarkPlus, Code, Copy, Eye, Pencil, Pin, PinOff, RefreshCw, Reply, Square, Volume2 } from "lucide-react";
+import { Code, Copy, Eye, Pencil, Pin, PinOff, RefreshCw, Reply, Square, Volume2 } from "lucide-react";
 import { copyText } from "@/lib/copy-text";
 import { t } from "@/lib/i18n";
-import { useContext } from "react";
 import type { ConfigStatus, Group, Message, useStore } from "@/state/store";
 import { ACTION_ICON, type MessageMenuItem } from "@/components/MessageActions";
 import { useSpeakAction } from "@/components/SpeakButton";
-import { openConversationDialog, TEAM_MEMORY_ITEM, TeamMemorySavesContext } from "@/components/conversation-share/conversation-share";
 
 export type PinAction = { pinned: boolean; onToggle: () => void; hint?: string };
 
@@ -41,18 +39,9 @@ function idItem(messageId: string): MessageMenuItem {
   return { key: "copy-id", icon: <Copy {...ACTION_ICON} />, label: t("chat.copyMessageId"), onSelect: () => { void copyText(messageId); } };
 }
 
-/** "Save to team memory" on a message of a team bot's conversation; nothing in a group chat or off a team. */
-function useTeamMemoryItem(text: string, messageId: string, botId?: string, threadId?: string): MessageMenuItem[] {
-  const offered = useContext(TeamMemorySavesContext);
-  if (!offered || !botId || !threadId || !text.trim() || messageId.startsWith("optimistic-")) return [];
-  return [{ key: TEAM_MEMORY_ITEM, icon: <BookmarkPlus {...ACTION_ICON} />, label: t("teamMemorySave.menu"),
-    onSelect: () => openConversationDialog({ kind: "memory", botId, threadId, messageId, text }) }];
-}
-
 export function useBotMessageMenu({
   text,
   botId,
-  threadId,
   messageId,
   voiceId,
   playbackRate,
@@ -80,7 +69,6 @@ export function useBotMessageMenu({
   pin?: PinAction;
 }): MessageMenuItem[] {
   const speak = useSpeakAction({ text, botId, messageId, voiceId, playbackRate, tts, localVoice });
-  const teamMemory = useTeamMemoryItem(text, messageId, botId, threadId);
   const items: MessageMenuItem[] = [];
   // Once a voice is set up, Read this aloud is its own button in the hover bar; the menu keeps only the setup hint.
   if (canSpeak && text && !speak.ready) {
@@ -102,7 +90,7 @@ export function useBotMessageMenu({
     });
   }
   if (onRegenerate) items.push({ key: "regenerate", icon: <RefreshCw {...ACTION_ICON} />, label: t("chat.regenerate"), onSelect: onRegenerate, idleOnly: true });
-  items.push(...teamMemory, ...pinItem(pin), idItem(messageId));
+  items.push(...pinItem(pin), idItem(messageId));
   return items;
 }
 

@@ -109,12 +109,6 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
         winKeys: [...START_FRESH_KEYS.win],
       },
       {
-        id: "dictation-toggle",
-        description: "Start or stop dictation",
-        macKeys: ["⌘", "D"],
-        winKeys: ["Ctrl", "D"],
-      },
-      {
         id: "close-panel",
         description: "Close active drawer, modal, or find bar",
         macKeys: ["Esc"],
@@ -125,23 +119,6 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
         description: "Show keyboard shortcuts cheat sheet",
         macKeys: ["⌘", "/"],
         winKeys: ["Ctrl", "/"],
-      },
-    ],
-  },
-  {
-    category: "Calls",
-    items: [
-      {
-        id: "live-call-mute",
-        description: "Mute or unmute a Live call",
-        macKeys: ["⌘", "⇧", "M"],
-        winKeys: ["Ctrl", "Shift", "M"],
-      },
-      {
-        id: "live-call-hang-up",
-        description: "Hang up a Live call",
-        macKeys: ["⌘", "⇧", "H"],
-        winKeys: ["Ctrl", "Shift", "H"],
       },
     ],
   },
@@ -167,7 +144,6 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
 const CATEGORY_KEY: Record<string, LocaleKey> = {
   Navigation: "shortcuts.category.navigation",
   "Chat & Composer": "shortcuts.category.chat",
-  Calls: "shortcuts.category.calls",
   "Management & Groups": "shortcuts.category.groups",
 };
 
@@ -223,20 +199,6 @@ export function threadCycleStep(event: Pick<KeyboardEvent, "key" | "ctrlKey" | "
   const target = event.target;
   if (typeof Element !== "undefined" && target instanceof Element && target.closest("dialog, [role=dialog], [role=alertdialog]")) return null;
   return event.shiftKey ? -1 : 1;
-}
-
-/**
- * ⌘D on macOS, Ctrl+D elsewhere. Ctrl+D on macOS stays the text field's delete-forward key. The physical key counts only
- * when the layout types no Latin letter there (Russian), not when it types another one (Dvorak).
- */
-export function isDictationToggle(
-  event: Pick<KeyboardEvent, "key" | "code" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey" | "defaultPrevented" | "isComposing">,
-  isMac: boolean = isMacPlatform(),
-): boolean {
-  if (event.defaultPrevented || event.isComposing || event.shiftKey || event.altKey) return false;
-  if (isMac ? !event.metaKey || event.ctrlKey : !event.ctrlKey || event.metaKey) return false;
-  const key = event.key.toLowerCase();
-  return key === "d" || (event.code === "KeyD" && !/^[a-z]$/.test(key));
 }
 
 /**

@@ -1,16 +1,14 @@
 import { groupDisplayName } from "@/lib/group-name";
 import { useMemo, useRef, useState } from "react";
-import { Check, Copy, Download, MoreHorizontal, Search, Timer, UserCheck } from "lucide-react";
+import { Check, Copy, Download, MoreHorizontal, Search, Timer } from "lucide-react";
 import { requestChatFind } from "@/lib/chat-find";
 import { copyTranscriptToClipboard, downloadMarkdownTranscript, formatTranscriptMarkdown, slugifyTranscriptFilename } from "@/lib/export-transcript";
 import { t } from "@/lib/i18n";
 import { localizedTaskTitle } from "@/lib/task-title";
 import { threadRowCloser } from "@/lib/room-thread-close";
-import { useThreadOwnerChoices } from "@/lib/room-thread-owner";
 import { WORK_INK, type WorkStatus } from "@/lib/room-work";
 import type { Group, GroupTask, Message } from "@/state/store";
 import { useStoreRef } from "@/state/store-ref";
-import { useTeamPeople } from "@/state/team-people";
 import { PRESET_TURN_LIMITS, useConversationTurnLimit } from "../ConversationTurnLimit";
 import { roomThreadRowActions } from "../SidebarGroupThreadList";
 import { RoomAudienceMark } from "../TeamPrivateChatsLine";
@@ -36,9 +34,6 @@ export function ThreadPanelHeading({ group, task, messages, working, work, onClo
     [task.threadId, task.title, task.pinned, task.archivedAt, working, closer]);
   const now = useRelativeNow();
   const actions = useMemo(() => roomThreadRowActions(group.id, dispatch), [group.id, dispatch]);
-  const teamPeople = useTeamPeople();
-  const canOwn = useThreadOwnerChoices(group.id, task.threadId, menu !== null);
-  const ownerChoices = useMemo(() => (canOwn ? (teamPeople?.people ?? []).filter((person) => canOwn.has(person.email.toLowerCase())) : []), [teamPeople, canOwn]);
   const markdown = () => formatTranscriptMarkdown({ title: task.title, messages, isGroup: true });
   const limit = useConversationTurnLimit({ ...group, threadId: task.threadId });
   const limits: Array<{ key: string; minutes: number | null; label: string }> = [
@@ -65,21 +60,6 @@ export function ThreadPanelHeading({ group, task, messages, working, work, onClo
         onClick={() => { done(); downloadMarkdownTranscript(slugifyTranscriptFilename(task.title || groupDisplayName(group)), markdown()); }}>
         <Download size={16} aria-hidden="true" />{t("chat.export.download")}
       </button>
-      {ownerChoices.length > 0 && <div data-thread-owner-menu="" className="px-2 pt-1">
-        <span className="flex items-center gap-2 text-[12px] font-medium text-ink-secondary"><UserCheck size={16} aria-hidden="true" />{t("room.thread.ownerLabel")}</span>
-        <div className="mt-0.5 flex flex-col">
-          <button type="button" aria-pressed={!task.owner} className={ITEM} onClick={() => { done(); void actions.onSetOwner(task, null); }}>
-            <Check size={14} aria-hidden="true" className={!task.owner ? "" : "invisible"} />{t("room.thread.noOwner")}
-          </button>
-          {ownerChoices.map((person) => {
-            const active = task.owner?.email?.toLowerCase() === person.email.toLowerCase() || task.owner?.id === person.email;
-            return <button key={person.email} type="button" aria-pressed={active} className={ITEM}
-              onClick={() => { done(); void actions.onSetOwner(task, { id: person.email, name: person.name, email: person.email }); }}>
-              <Check size={14} aria-hidden="true" className={active ? "" : "invisible"} /><span className="truncate">{person.name}</span>
-            </button>;
-          })}
-        </div>
-      </div>}
       <div data-thread-turn-limit="" className="px-2 pt-1">
         <span className="flex items-center gap-2 text-[12px] font-medium text-ink-secondary"><Timer size={16} aria-hidden="true" />{t("room.panel.turnLimit")}</span>
         <div className="mt-0.5 flex flex-col">

@@ -24,10 +24,13 @@ describe("resolveLocale", () => {
     expect(resolveLocale("zh-Hant-TW", available)).toBe("zh-hant");
   });
 
-  it("falls back to English for unknown or missing tags", () => {
-    expect(resolveLocale("fr-FR", available)).toBe("en");
-    expect(resolveLocale(undefined, available)).toBe("en");
-    expect(resolveLocale("", available)).toBe("en");
+  it("falls back to Simplified Chinese when available, or English otherwise, for unknown or missing tags", () => {
+    expect(resolveLocale("fr-FR", available)).toBe("zh");
+    expect(resolveLocale(undefined, available)).toBe("zh");
+    expect(resolveLocale("", available)).toBe("zh");
+    const withoutZh = new Set(["en", "de"]);
+    expect(resolveLocale("fr-FR", withoutZh)).toBe("en");
+    expect(resolveLocale(undefined, withoutZh)).toBe("en");
   });
 });
 
@@ -44,7 +47,7 @@ describe("t", () => {
   });
 
   it("fills {app} with the product's name, a white-label brand's own name, or the name a caller passes", () => {
-    expect(t("routines.runsOn.localHint")).toBe("Starts while MausBot is open here.");
+    expect(t("routines.runsOn.localHint")).toBe("Starts while 极速工程 is open here.");
     expect(t("routines.runsOn.localHint", { app: "Acme" })).toBe("Starts while Acme is open here.");
     applyBrand({ brand: { name: "Acme Bots" }, source: "file", file: "/brand.json" });
     try {
@@ -67,8 +70,8 @@ describe("t", () => {
   it("setLocale reports the locale that actually took effect", () => {
     expect(setLocale("de-AT")).toBe("de");
     expect(t("engines.local")).toBe("Lokal");
-    expect(setLocale("xx-YY")).toBe("en");
-    expect(t("engines.local")).toBe("Local");
+    expect(setLocale("xx-YY")).toBe("zh");
+    expect(t("engines.local")).toBe(locales.zh!["engines.local"]);
   });
 
   it("resolves every registered locale to itself", () => {
@@ -147,6 +150,8 @@ describe("activePackComplete", () => {
   it("is true only for a pack other than English that has every English key", () => {
     expect(activePackComplete()).toBe(false);
     setLocale("pt-br");
+    expect(activePackComplete()).toBe(true);
+    setLocale("zh");
     expect(activePackComplete()).toBe(true);
     locales["zz"] = { "approval.held.native": "x" };
     try {
@@ -285,7 +290,7 @@ describe("page language", () => {
     setLocale("ja");
     expect(root.lang).toBe("ja");
     setLocale("xx-YY");
-    expect(root.lang).toBe("en");
+    expect(root.lang).toBe("zh");
   });
 
   it("tags the page once the language's pack has loaded, keeping the one it shows until then", async () => {

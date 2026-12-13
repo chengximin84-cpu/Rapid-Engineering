@@ -4,29 +4,20 @@ import { ChevronDown, ChevronRight, FolderOpen, Plus } from "lucide-react";
 
 import { api, type Bot } from "@/state/store";
 import { useBotEditor } from "./BotEditorContext";
-import { VpsAliasField } from "./VpsAliasField";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
 import { mcpServersForBot, mcpServersOfBot, mcpSwitch, useMcpServers } from "@/lib/mcp-servers";
-import { instanceSupportsLocalComputer, localComputerDisabledReason, localComputerSelectable } from "@/lib/local-computer";
-import { placeBlocked, placeFacts, placeHasIssue, placeViewFor, usePlaceSeat, type PlaceSeat } from "@/lib/place-view";
 import { shortPath } from "@/lib/short-path";
 import { isOwnThreadFolder } from "../../../shared/thread-folder";
 import { useDesktopCapabilities } from "../DesktopCapabilities";
-import { CloudBackendPicker } from "../CloudBackendPicker";
-import { placeManagedBy, worksOnChoices, WorksOnGrid, worksOnHintKey, worksOnSelected, type WorksOnMode } from "../WorksOnGrid";
 import { Switch } from "../SettingsPrimitives";
 import { KeepDesktopRunning } from "./KeepDesktopRunning";
-import { PhoneAppsCard } from "./PhoneAppsCard";
 import { ProposalStatus } from "./ProposalStatus";
 import { ToolGroupsCard } from "./ToolGroupsCard";
 import { ToolSelectionCard } from "./ToolSelectionCard";
 import { BotApiCard } from "./BotApiCard";
 import { ToolBudgetLine } from "./ToolBudgetLine";
-import { useCloudPlan } from "../ProIntroduction";
-import { xResearchAction } from "@/lib/cloud-plan";
-import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
 import { useBotApps } from "./useBotApps";
 import { connectAppFromBot } from "../AppGrantPrompt";
 import {
@@ -36,12 +27,10 @@ import {
   type ConnectorVerb,
 } from "@/lib/connector-grants";
 import { inputCls } from "./field";
-import { openKeySettings } from "../keys/key-focus";
 import type { ConnectorScope, ConnectorScopes } from "../../../shared/connector-scopes";
 import type { ConnectorAccount } from "@/lib/connector-status";
 import type { useBotSettingsDerived } from "./useBotSettingsDerived";
 import { sameFields, useStoreDispatch, useStoreSelector } from "@/state/store-select";
-import { isPlaceId } from "@/lib/place-chat";
 
 /**
  * Claude keeps sessions per project folder, so the server pins each task's folder on its first turn. PATCHed directly,
@@ -53,7 +42,7 @@ export function useWorkingFolder(bot: Pick<Bot, "id" | "cwd">) {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   // A bot of another place works in a folder on its place's own disk: it is typed, never picked from this computer's.
-  const canPick = Boolean(window.ogb?.pickFolder) && !isPlaceId(bot.id);
+  const canPick = Boolean(window.ogb?.pickFolder);
 
   const save = async (cwd: string | null) => {
     setSaving(true);
@@ -482,60 +471,6 @@ function ConnectorToolsGrants({
   );
 }
 
-/** Research through treg (the X tools and the general research tools): on for every bot whenever this server holds a
- * treg key or a Cloud plan's research credential, and switchable off per bot. */
-function ResearchCard({ bot, patch }: { bot: Bot; patch: (patch: { xResearch: boolean }) => void }) {
-  const state = useStoreSelector((s) => ({ config: s.config }), sameFields), dispatch = useStoreDispatch();
-  const connecting = xResearchAction(useCloudPlan()?.view ?? null) === "connecting" && state.config?.xResearch?.unavailable !== true;
-  const ownKey = state.config?.treg?.configured === true, included = state.config?.xResearch?.included === true;
-  const available = ownKey || included;
-  const on = bot.xResearch !== false;
-  const line = !available ? t(connecting ? "research.connecting" : "research.addKey")
-    : !on ? t("research.off") : t(ownKey ? "research.ownOn" : "research.planOn");
-  return (
-    <div className="flex items-center justify-between gap-4 rounded-xl bg-card p-4" data-testid="access-x-research">
-      <div>
-        <div className="text-[15px] font-medium text-ink">{t("research.title")}</div>
-        <div className="mt-0.5 text-[13px] text-ink-secondary">{line}</div>
-        {!available && !connecting && (
-          <button type="button" className="ui-button mt-2" onClick={() => dispatch(openKeySettings("treg"))}>
-            {t("research.openKeys")}
-          </button>
-        )}
-      </div>
-      <Switch
-        checked={available && on}
-        aria-label={t("research.switch")}
-        disabled={!available}
-        onClick={() => patch({ xResearch: !on })}
-        className="disabled:cursor-not-allowed"
-      />
-    </div>
-  );
-}
-
-/** On a Team Cloud: whether this bot may add and change the team's shared files, from any chat (an admin's to set). */
-function TeamFilesCard({ bot, patch }: { bot: Bot; patch: (patch: { teamFilesEdit: boolean }) => void }) {
-  const admin = useOwnerOrAdmin();
-  const on = bot.teamFilesEdit === true;
-  return (
-    <div className="flex items-center justify-between gap-4 rounded-xl bg-card p-4" data-testid="access-team-files">
-      <div>
-        <div className="text-[15px] font-medium text-ink">{t("botAccess.teamFiles.title")}</div>
-        <div className="mt-0.5 text-[13px] text-ink-secondary">{t(on ? "botAccess.teamFiles.on" : "botAccess.teamFiles.off")}</div>
-        {!admin && <div className="mt-0.5 text-[12px] text-ink-secondary">{t("botAccess.teamFiles.adminsOnly")}</div>}
-      </div>
-      <Switch
-        checked={on}
-        aria-label={t("botAccess.teamFiles.title")}
-        disabled={!admin}
-        onClick={() => patch({ teamFilesEdit: !on })}
-        className="disabled:cursor-not-allowed"
-      />
-    </div>
-  );
-}
-
 function RecordStepsRow({ on, browserOn, myChrome, onChange }: { on: boolean; browserOn: boolean; myChrome: boolean; onChange: (on: boolean) => void }) {
   return (
     <div className="mt-3 flex items-center justify-between gap-4 border-t border-hairline/40 pt-3">
@@ -557,79 +492,7 @@ function RecordStepsRow({ on, browserOn, myChrome, onChange }: { on: boolean; br
   );
 }
 
-export function cloudPreferenceShown(bot: Pick<Bot, "computer">, config: { cloudHome?: boolean } | null | undefined): boolean {
-  return (!bot.computer || bot.computer === "cloud") && !config?.cloudHome;
-}
-
-export function CloudPreference({ bot, patch }: { bot: Bot; patch: ReturnType<typeof useBotSettingsDerived>["patch"] }) {
-  const state = useStoreSelector((s) => ({ config: s.config }), sameFields);
-  const { draft } = useBotEditor();
-  if (!cloudPreferenceShown(bot, state.config)) return null;
-  return (
-    <>
-      {!bot.computer && !draft && (
-        <div className="mt-3 rounded-lg bg-inset px-3 py-2.5 text-[12px] leading-relaxed text-ink-secondary">
-          <span className="font-medium text-ink">{t("botAccess.cloud.autoTitle")}</span>{" "}
-          {t("botAccess.cloud.autoDescription")}
-        </div>
-      )}
-      <CloudBackendPicker
-        value={bot.cloudBackend ?? "box"}
-        onChange={(backend) => patch({ cloudBackend: backend })}
-      />
-      {/* A saved bot only: a new bot starts on the default server, and new-bot defaults never name one. */}
-      {bot.cloudBackend === "vps" && !draft && <VpsAliasField bot={bot} />}
-      {!bot.computer && bot.cloudBackend === "vps" && (
-        <div className="mt-3 flex items-center justify-between gap-4 rounded-lg bg-inset px-3 py-2.5">
-          <div className="min-w-0">
-            <div className="text-[13px] text-ink">{t("botAccess.cloud.startVps")}</div>
-            <div className="mt-0.5 text-[12px] text-ink-secondary">
-              {t("botAccess.cloud.startVpsDescription")}
-            </div>
-          </div>
-          <Switch
-            checked={Boolean(bot.autoStartVps)}
-            aria-label={t("botAccess.cloud.startVps")}
-            onClick={() => patch({ autoStartVps: !bot.autoStartVps })}
-          />
-        </div>
-      )}
-    </>
-  );
-}
-
-function DraftWorksOn({ bot, patch, seat }: { bot: Bot; patch: ReturnType<typeof useBotSettingsDerived>["patch"]; seat: PlaceSeat }) {
-  const state = useStoreSelector((s) => ({ config: s.config, instances: s.instances }), sameFields);
-  const { capabilities } = useDesktopCapabilities();
-  const providerSupportsLocal = instanceSupportsLocalComputer(state.instances, bot);
-  const localReason = localComputerDisabledReason({ capabilities, providerSupportsLocal });
-  const named = { ...bot, name: bot.name || t("sidebar.newBotSimple") };
-  const options = worksOnChoices(state.config, capabilities).map(([mode, labelKey, descriptionKey, Icon]) => {
-    const view = placeViewFor(placeFacts({
-      bot: named, place: mode ?? "auto", seat, config: state.config, instances: state.instances,
-      local: {
-        ready: localComputerSelectable({ capabilities, providerSupportsLocal }),
-        reason: localReason ?? t("computer.unavailableLocal"),
-      },
-    }));
-    const managedBy = placeManagedBy(mode, bot.cloudBackend, state.config?.managedPolicy);
-    return {
-      mode, labelKey, descriptionKey, Icon, view, managedBy,
-      selected: worksOnSelected(mode, bot.computer, capabilities),
-      disabled: Boolean(managedBy) || placeBlocked(view),
-      issue: !managedBy && placeHasIssue(view),
-      note: placeHasIssue(view) ? view.line : mode === "local" ? localReason ?? undefined : undefined,
-    };
-  });
-  const choose = (mode: WorksOnMode) => patch(mode === "browser" ? { computer: mode, browser: true } : { computer: mode });
-  return <>
-    <div className="text-[15px] font-medium text-ink">{t("computer.worksOn")}</div>
-    <p className="mt-1 text-[12px] leading-5 text-ink-secondary">{t(worksOnHintKey(state.config, capabilities))}</p>
-    <WorksOnGrid options={options} onSelect={choose} />
-  </>;
-}
-
-export type AccessPart = "worksOn" | "folder" | "apps" | "phone" | "xResearch" | "teamFiles" | "mcp" | "tools" | "browser" | "webhooks" | "always";
+export type AccessPart = "worksOn" | "folder" | "apps" | "mcp" | "tools" | "browser" | "webhooks" | "always";
 
 export function AccessSection({
   bot,
@@ -656,11 +519,6 @@ export function AccessSection({
     browserEnabled,
   } = derived;
   const browserInstallable = state.config?.browserEngine?.installable === true;
-  const { capabilities } = useDesktopCapabilities();
-  const placeSeat = usePlaceSeat(state.config, capabilities);
-  const worksOn = placeViewFor(placeFacts({
-    bot, place: bot.computer ?? "auto", seat: placeSeat, config: state.config, instances: state.instances,
-  }));
   // The same list the Vault tab shows: Composio's connected accounts plus the native Email connection.
   const apps = useBotApps(bot);
   const inventoryReady = apps.phase === "ready";
@@ -675,21 +533,18 @@ export function AccessSection({
   return (
     <div className="flex flex-col gap-4">
       {shows("worksOn") && <div className="rounded-xl bg-card p-4" data-testid="access-works-on">
-        {draft ? <DraftWorksOn bot={bot} patch={patch} seat={placeSeat} /> : <>
-          <div className="text-[15px] font-medium text-ink">{t("access.worksOn", { name: bot.name, short: worksOn.short })}</div>
-          <ProposalStatus bot={bot} kind="owner" />
-          <button
-            type="button"
-            onClick={() => {
-              dispatch({ type: "toggleSettings", open: false });
-              dispatch({ type: "toggleComputer", open: true });
-            }}
-            className="mt-3 rounded-lg bg-control px-3 py-1.5 text-[13px] text-ink hover:bg-raised-hover"
-          >
-            {t("place.action.openComputerPanel")}
-          </button>
-        </>}
-        <CloudPreference bot={bot} patch={patch} />
+        <div className="text-[15px] font-medium text-ink">{t("computer.worksOn")}</div>
+        <ProposalStatus bot={bot} kind="owner" />
+        <button
+          type="button"
+          onClick={() => {
+            dispatch({ type: "toggleSettings", open: false });
+            dispatch({ type: "toggleComputer", open: true });
+          }}
+          className="mt-3 rounded-lg bg-control px-3 py-1.5 text-[13px] text-ink hover:bg-raised-hover"
+        >
+          {t("place.action.openComputerPanel")}
+        </button>
         <KeepDesktopRunning bot={bot} patch={patch} />
       </div>}
 
@@ -748,7 +603,6 @@ export function AccessSection({
         )}
       </div>}
 
-      {shows("phone") && <PhoneAppsCard bot={bot} patch={patch} />}
       {shows("mcp") && <McpServersCard bot={bot} patch={patch} />}
       {!draft && shows("tools") && <ToolGroupsCard bot={bot} patch={patch} />}
       {shows("tools") && <ToolSelectionCard key={bot.id} bot={bot} engineKind={derived.engine?.driverKind} />}
@@ -795,10 +649,6 @@ export function AccessSection({
           />
         )}
       </div>}
-
-      {!draft && shows("xResearch") && <ResearchCard bot={bot} patch={patch} />}
-
-      {!draft && shows("teamFiles") && state.config?.team && <TeamFilesCard bot={bot} patch={patch} />}
 
       {!draft && shows("webhooks") && <BotApiCard bot={bot} />}
 

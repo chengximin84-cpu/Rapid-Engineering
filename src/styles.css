@@ -885,6 +885,74 @@
   --shadow-float: 0 4px 12px -1px rgb(28 28 28 / 0.08), 0 2px 4px -2px rgb(28 28 28 / 0.06);
 }
 
+/* ── JLC ──────────────────────────────────────────────────────────────────
+   The 极速工程 look: a white page and a warm cream sidebar (#f7f5ec), so
+   the frame, the rail and the bot list read as one paper field. Ink is warm
+   near-black; the accent stays a restrained blue for links and focus.
+   ───────────────────────────────────────────────────────────────────────── */
+[data-skin="jlc"] {
+  --code-color-scheme: light;
+  --color-app: #ffffff;
+  --color-panel: #f7f5ec;
+  --color-raised: #ece8d8;
+  --color-raised-hover: #e4dfcb;
+  --color-card: #f4f1e6;
+  --color-inset: #efece0;
+  --color-control: #e8e4d5;
+  --color-hairline: #24221b3d;
+  --color-edge: #24221b1f;
+
+  --color-ink: #24221b;
+  --color-ink-secondary: #24221bad;
+  --color-ink-tertiary: #24221ba9;
+
+  --color-accent: #126fd4;
+  --color-accent-border: #1680f3;
+  --color-accent-text: #0b69cc;
+  --color-focus: #0b6dd3;
+  --color-accent-ink: #ffffff;
+  --color-composer: #ffffff;
+  --color-composer-ring: #24221b1f;
+  --color-menu: #ffffff;
+  --color-menu-hover: color-mix(in srgb, var(--color-raised) 70%, transparent);
+  --color-menu-active: #24221b14;
+  --color-bubble-user: #24221b;
+  --color-bubble-user-ink: #ffffff;
+
+  --color-success: #007a44;
+  --color-danger: #cd2834;
+  --color-danger-ink: #ffffff;
+  --color-success-ink: #ffffff;
+  --color-warning: #9c5b00;
+  --color-scrollbar: #cfc9b4;
+  --color-maus-line: #5f5a4a;
+
+  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  --tracking-ui: 0.012em;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 16px;
+  --radius-4xl: 18px;
+  --identity-green: #00884e;
+  --identity-blue: #2573e4;
+  --identity-red: #d63f47;
+  --identity-orange: #b65f15;
+  --identity-purple: #8057C8;
+  --identity-cyan: #0b819b;
+  --identity-pink: #d3397d;
+  --identity-yellow: #93721b;
+  --identity-teal: #018577;
+  --identity-coral: #db3a20;
+  --identity-silver: #707782;
+  --identity-chrome: #6b778a;
+  --shadow-float: 0 4px 12px -1px rgb(36 34 27 / 0.08), 0 2px 4px -2px rgb(36 34 27 / 0.06);
+}
+
 /* ── Meadow ───────────────────────────────────────────────────────────────
    The MausBot brand look: a white page, a sidebar washed in the faintest
    green, mint for the selected row and a calm green accent. The brand

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { blockedReasonText } from "./PaidPlanNotice";
 import { Check, Loader2, MoreHorizontal, Plus } from "lucide-react";
 import { api, type InstanceInfo } from "@/state/store";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
@@ -13,7 +12,6 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { ClaudeRenewal, ClaudeSignIn, ClaudeSignInFacts } from "./ClaudeSignIn";
 import { claudeSignedInText } from "@/lib/claude-sign-in";
 import { DeviceSignIn, deviceSignInProvider } from "./DeviceSignIn";
-import { ChatGptPlanStatus } from "./ChatGptPlanStatus";
 import { EngineCard, engineReady, providerName, type EngineCardSummary } from "./EngineLibrary";
 import { AntigravitySignIn, EngineSetup, EngineWarningNotice } from "./EngineSetup";
 import { EngineUpdate } from "./CliUpdates";
@@ -25,7 +23,7 @@ import { MENU_SHEET } from "./menu-recipe";
 export type AccountGroup = "claude" | "chatgpt" | "antigravity";
 
 export function accountGroupOf(instance: InstanceInfo): AccountGroup | null {
-  if (instance.readOnly || instance.trialCredit || instance.access === "custom" || instance.access === "api") return null;
+  if (instance.readOnly || instance.access === "custom" || instance.access === "api") return null;
   if (instance.driverKind === "claudeAgent") return "claude";
   if (instance.driverKind === "antigravityAgent") return "antigravity";
   const method = instance.authentication?.method;
@@ -226,8 +224,7 @@ function AccountRow({ group, instance, several, signingIn, onSignIn, onSignInDon
   const wasSigningIn = useRef(false);
   const state = accountState(instance);
   const account = instance.snapshot.account;
-  // This server cannot run the provider's sign-in (a remote browser for a local-only flow): say why, offer nothing.
-  const blocked = blockedReasonText(instance.snapshot);
+  const blocked = instance.snapshot.authenticationUnavailableReason ?? null;
   const detail = blocked && state !== "signedIn" ? blocked : state === "signedIn"
     ? group === "claude" ? claudeSignedInText(account)
     : account?.method === "api-key" ? t("accounts.apiKey") : [account?.email, account?.organization].filter(Boolean).join(" · ") || t(group === "antigravity" ? "engineSetup.antigravity.signedInGoogle" : "accounts.signedIn")
@@ -288,9 +285,6 @@ function AccountRow({ group, instance, several, signingIn, onSignIn, onSignInDon
               <DeviceSignIn instanceId={instance.instanceId} provider="codex" browserPkce={instance.authentication?.method === "browser-pkce"} autoStart onDone={onSignInDone} />
             </>}
         </div>
-      )}
-      {group === "chatgpt" && state === "signedIn" && instance.snapshot.chatgptPlan && (
-        <div className="pl-9"><ChatGptPlanStatus instanceId={instance.instanceId} welcome={false} /></div>
       )}
       {group === "antigravity" && instance.freeUpSpace && <div className="pl-9"><AntigravityFreeSpace instance={instance} /></div>}
     </li>

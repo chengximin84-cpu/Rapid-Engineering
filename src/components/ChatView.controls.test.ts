@@ -3,9 +3,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import type { Bot, InstanceInfo } from "@/state/store";
 import type { ModelPicker } from "./ModelPicker";
-import { CODEX_USAGE_LIMIT_REACHED, CODEX_USAGE_URL } from "../../shared/codex-usage-limit";
-import { failedTurnTool } from "../../shared/failed-turn";
-import { PROVIDER_SAFETY_GUIDANCE } from "../../shared/provider-safety";
 import { en } from "@/locales";
 
 const fixture = vi.hoisted(() => {
@@ -108,21 +105,6 @@ describe("the header's right side", () => {
     }
   });
 
-  it("moves Stop out of the Simple header into the composer's round button while a turn runs, Call beside it", () => {
-    fixture.advanced = false;
-    try {
-      const busy = { ...bot, busy: true, tasks: (bot.tasks ?? []).map((task) => ({ ...task, busy: true })) };
-      const { markup, controls } = header(busy);
-      expect(controls).not.toContain("Stop this turn");
-      const stop = markup.match(/<button[^>]*data-composer-stop="slot"[^>]*>/)?.[0] ?? "";
-      expect(stop).toContain('aria-label="Stop this turn"');
-      expect(markup).toContain('data-call-button="composer"');
-      expect(header({ ...busy, waitingForTeammates: true, busy: false, tasks: (bot.tasks ?? []).map((task) => ({ ...task, busy: false, waitingForTeammates: true })) }).markup)
-        .toContain('data-composer-stop="slot"');
-    } finally {
-      fixture.advanced = true;
-    }
-  });
 
   it("keeps Stop in the Advanced header while a turn runs", () => {
     const { controls } = header({ ...bot, busy: true, tasks: (bot.tasks ?? []).map((task) => ({ ...task, busy: true })) });
@@ -243,23 +225,6 @@ describe("header name", () => {
     expect(renderToStaticMarkup(createElement(ChatView, { bot: { ...bot, title: "Chief of Staff" } }))).toContain("data-chathead-role");
   });
 
-  it("draws no working dots in the header pill, keeping one width, while a status still tells a screen reader", () => {
-    for (const advanced of [true, false]) {
-      fixture.advanced = advanced;
-      const busyMarkup = renderToStaticMarkup(createElement(ChatView, { bot: { ...bot, busy: true, tasks: (bot.tasks ?? []).map((task) => ({ ...task, busy: true })) } }));
-      const idleMarkup = renderToStaticMarkup(createElement(ChatView, { bot: { ...bot, busy: false } }));
-      const pillOf = (markup: string) => {
-        const start = markup.indexOf("data-chathead-pill");
-        return markup.slice(start, markup.indexOf("data-chathead-status", start));
-      };
-      expect(pillOf(busyMarkup)).not.toContain("animate-status-pulse");
-      expect(pillOf(busyMarkup)).toBe(pillOf(idleMarkup));
-      expect(busyMarkup).toMatch(/<span role="status" class="sr-only" data-chathead-status="true">Working…<\/span>/);
-      expect(idleMarkup).toMatch(/<span role="status" class="sr-only" data-chathead-status="true"><\/span>/);
-      expect(busyMarkup).toContain(advanced ? 'title="Stop this turn"' : 'aria-label="Stop this turn"');
-    }
-    fixture.advanced = true;
-  });
 
   it("marks the computer button live while a turn works in the browser, so a closed panel still shows it", () => {
     const working = (computer: Bot["computer"], busy: boolean) => renderToStaticMarkup(createElement(ChatView, {
@@ -278,7 +243,7 @@ describe("header name", () => {
   });
 
   it("offers a Watch button only while a running tool uses the bot's screen", () => {
-    const working = (tool: string, busy = true, computer: Bot["computer"] | "auto" = "cloud", ok?: boolean) => renderToStaticMarkup(createElement(ChatView, {
+    const working = (tool: string, busy = true, computer: Bot["computer"] | "auto" = "vm", ok?: boolean) => renderToStaticMarkup(createElement(ChatView, {
       bot: { ...bot, computer: computer === "auto" ? undefined : computer, busy, turnStartedAt: 1, tasks: (bot.tasks ?? []).map((task) => ({ ...task, busy, turnStartedAt: 1 })), messages: [
         { id: "ask", role: "user", kind: "text", at: 1, text: "Check the site" },
         { id: "tool", role: "bot", kind: "activity", at: 2, tool: { name: tool, ok } },
@@ -290,7 +255,7 @@ describe("header name", () => {
     expect(watch(working("mcp__computer__click", false))).toBe("");
     expect(watch(working("Bash"))).toBe("");
     expect(watch(working("screenshot", true, "auto"))).toBe("");
-    expect(watch(working("mcp__browser__browser_snapshot", true, "cloud", true))).toBe("");
+    expect(watch(working("mcp__browser__browser_snapshot", true, "vm", true))).toBe("");
   });
 
   it("centres the bot in the header's middle column, which gives way before the controls on either side", () => {
@@ -360,67 +325,20 @@ describe("thread control placement", () => {
     fixture.advanced = true;
   });
 
-  it.each([true, false])("calls from the composer beside dictation, not the header (advanced %s)", (advanced) => {
-    fixture.advanced = advanced;
-    const markup = renderToStaticMarkup(createElement(ChatView, { bot }));
-    const header = markup.slice(markup.indexOf("data-chathead-controls"), markup.indexOf("data-composer-row"));
-    expect(header).not.toContain("data-call-button");
-    expect(markup).not.toContain('data-call-button="header"');
-    const actions = markup.slice(markup.indexOf("data-composer-actions"));
-    expect(actions).toContain('data-call-button="composer"');
-    expect(markup.match(/data-call-button=/g)).toHaveLength(1);
-    fixture.advanced = true;
-  });
 
-  it("gives the editor its own line above the composer's footer of controls", () => {
-    const markup = renderToStaticMarkup(createElement(ChatView, { bot }));
-    expect(markup).toContain("@container/composer");
-    const row = /data-composer-row="[^"]*" class="([^"]*)"/.exec(markup)!.at(1)!.split(" ");
-    expect(row).toContain("flex-wrap");
-    const editor = /class="mention-editor ([^"]*)"/.exec(markup)!.at(1)!.split(" ");
-    expect(editor).toEqual(expect.arrayContaining(["min-w-0", "flex-1", "basis-full"]));
-    const textarea = /<textarea[^>]*class="([^"]*)"/.exec(markup)!.at(1)!.split(" ");
-    expect(textarea).toContain("min-h-6");
-    expect(textarea).not.toContain("min-h-14");
-  });
 
   it("keeps the composer inert until the deleted thread's replacement transcript arrives", () => {
     const markup = renderToStaticMarkup(createElement(ChatView, { bot: { ...bot, awaitingThreadSnapshot: true } }));
     expect(markup).toMatch(/<textarea[^>]*disabled=""[^>]*aria-busy="true"/);
     expect(markup).not.toContain("Finish group setup");
   });
-  it("offers trusted modes in the composer without requiring a Full bot default", () => {
-    const fullBot = { ...bot, busy: false, approvalMode: "full" as const };
-    expect(renderToStaticMarkup(createElement(ChatView, { bot: fullBot }))).not.toContain("Use bot’s Full access for this thread");
-    window.ogb = { approvals: { setMode: vi.fn() } } as unknown as NonNullable<Window["ogb"]>;
-    expect(renderToStaticMarkup(createElement(ChatView, { bot: fullBot }))).not.toContain("Use bot’s Full access for this thread");
-    renderToStaticMarkup(createElement(ChatView, { bot }));
-    pickLevel("custom");
-    expect(fixture.dispatch).toHaveBeenLastCalledWith({ type: "updateTask", botId: "bot", threadId: "selected", patch: { approvalMode: "custom" } });
-    delete window.ogb;
-  });
 
-  it("applies Full access from the composer at once, with or without the desktop bridge", () => {
-    for (const bridge of [false, true]) {
-      if (bridge) window.ogb = { approvals: { setMode: vi.fn() } } as unknown as NonNullable<Window["ogb"]>;
-      fixture.dispatch.mockClear();
-      const markup = renderToStaticMarkup(createElement(ChatView, { bot }));
-      expect(levelRows().some((row) => row.key === "approval:custom")).toBe(bridge);
-      pickLevel("full");
-      expect(fixture.dispatch).toHaveBeenCalledExactlyOnceWith({ type: "updateTask", botId: "bot", threadId: "selected", patch: { approvalMode: "full" } });
-      expect(markup).not.toContain('role="alertdialog"');
-      delete window.ogb;
-    }
-  });
 
   it("explains provider safety errors without offering an ineffective Retry", () => {
     const markup = renderToStaticMarkup(createElement(ErrorRow, { message: "Blocked by our safety systems", onRetry: () => {} }));
     expect(markup).toContain("Full access controls tool approvals, not provider safety checks");
     expect(markup).not.toContain("<button");
     expect(renderToStaticMarkup(createElement(ErrorRow, { message: "Network timeout", onRetry: () => {} }))).toContain("<button");
-  });
-  it("shows the provider safety guidance from the catalog, word for word", () => {
-    expect(en["chat.providerSafety.guidance"]).toBe(PROVIDER_SAFETY_GUIDANCE);
   });
   it("draws Retry and the next action on the 28px control step", () => {
     const retry = renderToStaticMarkup(createElement(ErrorRow, { message: "Network timeout", onRetry: () => {} }));
@@ -429,58 +347,6 @@ describe("thread control placement", () => {
       expect(markup).toContain('class="ui-button ui-button-md ');
       expect(markup).not.toContain("text-[13px]");
     }
-  });
-  it("directs ChatGPT plan limits to usage settings rather than repeatedly retrying", () => {
-    const markup = renderToStaticMarkup(createElement(ErrorRow, { message: "ChatGPT plan usage limit reached (subscription_sharing_usage_limit_exceeded)", onRetry: () => {} }));
-    expect(markup).toContain("Manage usage");
-    expect(markup).toContain("https://chatgpt.com/settings/usage");
-    expect(markup).not.toContain(">Retry<");
-  });
-  it("sends a Codex usage limit to the account's Codex usage page, not Retry", () => {
-    const codex = { instanceId: "codex", driverKind: "codex", displayName: "Codex", snapshot: { state: "available", authenticated: true } } as unknown as InstanceInfo;
-    const limit = `${CODEX_USAGE_LIMIT_REACHED} This is OpenAI's limit, not your MausBot plan. It resets at 5:23 PM (UTC).`;
-    const markup = renderToStaticMarkup(createElement(FailedTurnRow, { tool: failedTurnTool(limit), engine: codex, onRetry: () => {} }));
-    expect(markup).toContain(limit.replaceAll("'", "&#x27;"));
-    expect(markup).toContain(`href="${CODEX_USAGE_URL}"`);
-    expect(markup).toContain("Manage usage");
-    expect(markup).not.toContain("<button");
-  });
-  it("turns an expired usage-limit error into history without hiding a new refusal", () => {
-    const codex = { instanceId: "codex", driverKind: "codex", displayName: "Codex",
-      snapshot: { state: "available", authenticated: true } } as unknown as InstanceInfo;
-    const reset = Date.now() - 60_000;
-    const limit = failedTurnTool(CODEX_USAGE_LIMIT_REACHED, { limitResetsAt: reset });
-    const historical = renderToStaticMarkup(createElement(FailedTurnRow, {
-      tool: limit, engine: codex, messageAt: reset - 10_000,
-    }));
-    expect(historical).toContain("Past usage-limit notice");
-    expect(historical).toContain(CODEX_USAGE_LIMIT_REACHED.replaceAll("'", "&#x27;"));
-    expect(historical).not.toContain("Manage usage");
-
-    const recent = renderToStaticMarkup(createElement(FailedTurnRow, {
-      tool: limit, engine: codex, messageAt: reset + 1_000,
-    }));
-    expect(recent).not.toContain("Past usage-limit notice");
-    expect(recent).toContain("Manage usage");
-
-    const pending = renderToStaticMarkup(createElement(FailedTurnRow, {
-      tool: failedTurnTool(CODEX_USAGE_LIMIT_REACHED, { limitResetsAt: Date.now() + 60_000 }),
-      engine: codex, messageAt: Date.now() - 1_000,
-    }));
-    expect(pending).not.toContain("Past usage-limit notice");
-    expect(pending).toContain("Manage usage");
-
-    const unknown = renderToStaticMarkup(createElement(FailedTurnRow, {
-      tool: failedTurnTool(CODEX_USAGE_LIMIT_REACHED), engine: codex, messageAt: reset - 10_000,
-    }));
-    expect(unknown).toContain("Manage usage");
-
-    const auth = renderToStaticMarkup(createElement(FailedTurnRow, {
-      tool: failedTurnTool("Not logged in - please sign in", { setup: true, limitResetsAt: reset }),
-      engine: codex, messageAt: reset - 10_000,
-    }));
-    expect(auth).not.toContain("Past usage-limit notice");
-    expect(auth).toContain("Not logged in");
   });
   it("opens a signed-out engine's failed turn with one sentence and the sign-in, the CLI's words under Details", () => {
     const claude = {
@@ -543,21 +409,6 @@ describe("thread control placement", () => {
     messages.push({ id: "next", role: "user", kind: "text", at: 4, text: "A different request" });
     expect(render()).not.toContain("Retry</button>");
   });
-  it("keeps Retry on a failed turn after hanging up, when the call's record is the last row", () => {
-    const messages: Bot["messages"] = [
-      { id: "ask", role: "user", kind: "text", at: 1, text: "Try the new model", via: "call", callId: "c1" },
-      { id: "error", role: "bot", kind: "activity", at: 2, tool: { name: "error: outdated engine", ok: false } },
-      {
-        id: "record", role: "bot", kind: "call", at: 3, text: "Call with Pepper · 0:42",
-        call: { callId: "c1", botId: "bot", client: "ios", startedAt: 0, endedAt: 3, seconds: 42, endReason: "hung-up" },
-      },
-    ];
-    const render = () => renderToStaticMarkup(createElement(ChatView, { bot: { ...bot, busy: false, messages } }));
-    expect(render()).toContain("Retry</button>");
-    expect(render()).toContain('data-testid="call-record"');
-    messages.push({ id: "next", role: "user", kind: "text", at: 4, text: "A different request" });
-    expect(render()).not.toContain("Retry</button>");
-  });
   it.each([false, true])("keeps recovery visible and outside tool folds when tool calls are %s", (showToolCalls) => {
     fixture.showToolCalls = showToolCalls;
     const explanation = "Automatic recovery: Qwen could not start. Trying Backup · fixture-model once in this thread.";
@@ -574,25 +425,6 @@ describe("thread control placement", () => {
       expect(markup).toContain(explanation);
       expect(markup).not.toContain(`recovery: ${explanation}`);
       expect(markup.match(/Automatic recovery:/g)).toHaveLength(1);
-      if (!showToolCalls) expect(markup).not.toContain('data-testid="tool-activity"');
-    } finally {
-      fixture.showToolCalls = false;
-    }
-  });
-  it.each([false, true])("shows a model notice as a status row when tool calls are %s", (showToolCalls) => {
-    fixture.showToolCalls = showToolCalls;
-    const explanation = "OpenCode no longer offers opencode/x-preview-f-free, so this conversation uses opencode/big-pickle.";
-    const messages: Bot["messages"] = [
-      { id: "read", role: "bot", kind: "activity", at: 1, tool: { name: "Read", ok: true } },
-      { id: "notice", role: "bot", kind: "activity", at: 2, tool: { name: `notice: ${explanation}`, ok: true } },
-      { id: "bash", role: "bot", kind: "activity", at: 3, tool: { name: "Bash", ok: true } },
-      { id: "reply", role: "bot", kind: "text", at: 4, text: "ok" },
-    ];
-    try {
-      const markup = renderToStaticMarkup(createElement(ChatView, { bot: { ...bot, busy: false, messages } }));
-      expect(markup).toContain('data-mid="notice"><div role="status"');
-      expect(markup.match(/no longer offers/g)).toHaveLength(1);
-      expect(markup).not.toContain(`notice: ${explanation}`);
       if (!showToolCalls) expect(markup).not.toContain('data-testid="tool-activity"');
     } finally {
       fixture.showToolCalls = false;
@@ -709,17 +541,6 @@ describe("thread control placement", () => {
     }
   });
 
-  it.each([true, false])("pins a place per conversation from the composer only in Advanced (advanced: %s)", (advanced) => {
-    fixture.advanced = advanced;
-    fixture.menus = [];
-    const markup = renderToStaticMarkup(createElement(ChatView, { bot }));
-    const plus = fixture.menus.findLast((menu) => menu.ariaLabel === "Add");
-    expect(plus?.items.some((row) => row.key === "place") ?? false).toBe(advanced);
-    expect(markup).not.toContain('data-testid="place-chip"');
-    const pinned = renderToStaticMarkup(createElement(ChatView, { bot: { ...bot, tasks: (bot.tasks ?? []).map((task) => ({ ...task, surface: "browser" as const })) } }));
-    expect(pinned.match(/data-testid="place-chip"/g) ?? []).toHaveLength(advanced ? 1 : 0);
-    fixture.advanced = true;
-  });
 });
 
 describe("screen reader announcements", () => {
@@ -754,19 +575,6 @@ describe("a guest's composer on a Cloud home", () => {
     expect(onNew).toHaveBeenCalledOnce();
   });
 
-  it("takes the composer's place only where the device may not write", () => {
-    fixture.canWrite = false;
-    const refused = renderToStaticMarkup(createElement(ChatView, { bot }));
-    expect(refused).toContain('data-testid="cloud-guest-composer"');
-    expect(refused).not.toContain("<textarea");
-    expect(refused).not.toContain('data-testid="citation-toolbar"');
-    fixture.canWrite = true;
-    const allowed = renderToStaticMarkup(createElement(ChatView, { bot }));
-    expect(allowed).not.toContain('data-testid="cloud-guest-composer"');
-    expect(allowed).toContain("<textarea");
-    expect(allowed).toContain('data-testid="citation-toolbar"');
-    fixture.canWrite = null;
-  });
 });
 
 const { awayFromMainThread, openBot } = await import("@/state/store");

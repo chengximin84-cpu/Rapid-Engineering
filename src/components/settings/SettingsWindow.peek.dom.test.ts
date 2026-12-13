@@ -161,17 +161,4 @@ describe("an Advanced setting found from Simple", () => {
     expect(fx.setAdvancedMode).not.toHaveBeenCalled();
   });
 
-  it("finds no Repeat computer tasks without AI where the server can't repeat saved steps, so no mark sits over an empty section", async () => {
-    flushSync(() => root.render(createElement(SettingsModal)));
-    search("repeat");
-    expect(hit("saved-steps")).toBeNull();
-    flushSync(() => root.unmount());
-    fx.features = { savedStepsHere: true };
-    root = createRoot(host);
-    flushSync(() => root.render(createElement(SettingsModal)));
-    search("repeat");
-    flushSync(() => hit("saved-steps").click());
-    await vi.waitFor(() => expect(document.querySelector('[data-settings-peek="automation"]')?.textContent).toContain("Advanced setting"));
-    expect(body().querySelector('[data-settings-block="automation"]')?.textContent).toContain("Repeat computer tasks without AI");
-  });
 });

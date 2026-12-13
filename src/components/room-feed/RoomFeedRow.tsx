@@ -15,7 +15,6 @@ import { BotAvatar } from "../Avatar";
 import { ChatMarkdown } from "../ChatMarkdown";
 import { THREAD_MENU_WIDTH, threadMenuAt, threadUpdatedLabel, useThreadRowMenu, type ThreadMenuAt } from "../SidebarThreadRow";
 import { ThreadRenameField } from "./ThreadRenameField";
-import { PersonFace } from "../TeamOwner";
 import { ThreadRefText } from "../ThreadRefs";
 import { localizedTaskTitle } from "@/lib/task-title";
 
@@ -80,7 +79,11 @@ function Face({ who: speaker, size }: { who: Who; size: number }) {
   if (speaker.key.startsWith("bot:")) {
     return <BotAvatar bot={speaker.bot ?? { name: speaker.name, color: "blue" }} state="happy" size={size} motion="none" motionKey={0} animated={false} />;
   }
-  return <PersonFace person={{ email: speaker.personId ?? speaker.name, name: speaker.name, role: "member", pictureUrl: speaker.picture }} size={size} />;
+  if (speaker.picture) {
+    return <img src={speaker.picture} alt="" width={size} height={size} style={{ width: size, height: size }} className="shrink-0 rounded-full object-cover" />;
+  }
+  return <span aria-hidden="true" style={{ width: size, height: size, fontSize: Math.max(10, Math.round(size * 0.45)) }}
+    className="inline-flex shrink-0 items-center justify-center rounded-full bg-control font-medium text-ink-secondary">{(speaker.name.trim()[0] ?? "?").toUpperCase()}</span>;
 }
 
 function Name({ who: speaker }: { who: Who }) {

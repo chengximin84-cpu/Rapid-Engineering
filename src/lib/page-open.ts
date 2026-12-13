@@ -81,7 +81,7 @@ export function publishedLink(href: string | null | undefined): AppPreview | nul
   return isNetlifySiteUrl(href) || isPublishedPageUrl(href) ? { url: href, title: new URL(href).host } : null;
 }
 
-const SIDE_PANELS = ["toggleComputer", "toggleSettings", "toggleInspector", "toggleActivity", "toggleNotifications"] as const;
+const SIDE_PANELS = ["toggleComputer", "toggleSettings", "toggleInspector", "toggleActivity", "toggleNotifications", "toggleLceda"] as const;
 
 type SidePanelDispatch = (action: { type: (typeof SIDE_PANELS)[number]; open: false }) => void;
 
