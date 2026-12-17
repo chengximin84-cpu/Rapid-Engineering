@@ -4,144 +4,212 @@
 
 # 极速工程（Rapid-Engineering）
 
-**纯本地硬件工程 AI Agent 桌面应用：把一句话硬件需求，变成可编辑、可验证、可增量修改、可下单的嘉立创 EDA 专业版工程（`.eprj3`）。**
+**面向硬件小白与工程师的纯本地 AI 硬件开发桌面端：一句话需求 → 可编辑、可校验、可下单的嘉立创 EDA 专业版工程（`.eprj3`）。**
 
-![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
-![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
-![Electron](https://img.shields.io/badge/Electron-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-2B2E3A?logo=electron&logoColor=9FEAF9)
-![JLCEDA Pro](https://img.shields.io/badge/JLCEDA%20Pro-.eprj3-1084fe)
+[![Release](https://img.shields.io/github/v/release/chengximin84-cpu/Rapid-Engineering?label=%E4%B8%8B%E8%BD%BD%E6%9C%80%E6%96%B0%E7%89%88&color=1084fe)](https://github.com/chengximin84-cpu/Rapid-Engineering/releases/latest)
+![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078D6?logo=windows&logoColor=white)
+![JLCEDA Pro](https://img.shields.io/badge/JLCEDA%20Pro-V4.1.128%2B%20(.eprj3)-1084fe)
 ![License](https://img.shields.io/badge/License-Apache%202.0-38d591)
+
+**[立即下载 Windows 安装包（Releases）](https://github.com/chengximin84-cpu/Rapid-Engineering/releases/latest)** · **[查看完整实战案例](docs/showcase/usb-typec-3v3-psu.md)** · **[使用步骤](#快速上手使用步骤)** · **[已适配程序清单](#目前适配的程序与环境)**
 
 </div>
 
 ---
 
-## 产品定位
+## 为什么做「极速工程」？
 
-**极速工程（Rapid-Engineering）** 是一款面向电子与硬件工程场景的纯本地多智能体协同桌面端：
+把“许愿式硬件”落到真正能打样焊出来的板子：
 
-- **一句话需求 → 可下单 `.eprj3` 工程**：从需求澄清、器件选型、原理图、PCB 布局布线、BOM 核算到验证验收，全链路交付物对齐可在嘉立创 EDA 专业版直接打开、编辑与下单的 `.eprj3` 工程。
-- **开箱即用的 6 位硬件工程角色**：首次启动自动初始化完整硬件研发团队，支持在群聊或单聊中协同推进，也可按需新建自定义角色。
-- **纯本地运行与隐私可控**：所有对话、工程文件、密钥与验收案例均保存在本机；彻底移除云账号、订阅付费、团队云、云端桌面、手机中继与自动更新等非本地依赖。
+- **开箱即用的 6 位硬件工程团队**：首次打开软件即自带 6 位中文硬件角色（需求澄清、器件选型、原理图、PCB、BOM 采购、硬件验证与验收），简单小板自动走**快车道**，复杂板走**标准道**。
+- **右侧原生停靠真实嘉立创 EDA 专业版窗口（Win32 S2 所有者窗口停靠）**：不是网页版，也不是录屏画面——直接把本机 `lceda-pro.exe` 真实窗口停靠在应用右侧，**实时观看 AI 放器件、连线、布局布线**，同时鼠标键盘随时可以直接接手修改。
+- **纯本地运行、零云端绑定**：所有工程文件、对话、API Key 与验收案例全部保存在本机，无账号登录、无订阅收费、无云端中继，全程可断网操作本地 `.eprj3` 工程。
 
-## 核心能力
+---
 
-### 1. 内置 6 位硬件工程协同角色
+## 实战案例：一句话生成的 USB Type-C 3.3V 电源板
 
-首次启动默认自动创建以下 6 位硬件工程师（以纯色圆形头像区分），也可以在预设库中随时复用或新建自己的机器人：
+> **用户输入的一句话需求**：
+> “做一块简单的 USB Type-C 转 3.3V 电源板：Type-C 5V 输入，AMS1117-3.3 输出 3.3V/300mA，输入端加自恢复保险丝和 TVS，输出加 LED 指示灯与 2P 排针，板框 30×20mm、双层板、1.6mm 厚、四角 M2 安装孔，全部器件优先嘉立创基础库，5 片打样单板成本不超过 10 元，最终交付可在嘉立创 EDA 专业版打开并直接下单的 `.eprj3` 工程。”
 
-| 角色 | 核心职责 | 主要输出物 |
-|---|---|---|
-| **需求澄清工程师**（总协调） | 将一句话需求拆解为功能、性能、接口、供电、结构、成本与认证约束，组织上下游交接并在项目完成时确认归档 | 冻结版硬件需求规格书、交接确认与验收案例归档 |
-| **器件选型工程师** | 主控、电源、接口与保护器件选型，兼顾库存、封装与替代料 | 带立创商城 LCSC 料号、封装、价格与替代料的选型清单 |
-| **原理图设计工程师** | 分页架构、电源树、网络命名规范、原理图绘制与 ERC 自检 | `.eprj3` 原理图工程与 ERC 自检记录 |
-| **PCB 布局布线工程师** | 层叠规划、关键高速/电源布线、阻抗与 DFM 规范检查 | `.eprj3` PCB 布局布线与 DRC/DFM 检查结果 |
-| **BOM 与采购工程师** | BOM 汇总、立创商城库存与贴片（SMT）基础库核对、替代料与成本核算 | 可下单 BOM 表、SMT 核对清单与成本估算 |
-| **硬件验证与验收工程师** | 制定上电、功能、边界与量产风险验证方案，复核整套 `.eprj3` 交付物 | 验证验收清单、风险报告与归档交接结论 |
+### 实机成品截图（由内置 Agent 驱动嘉立创 EDA 专业版自动绘制并导出）
 
-### 2. 嘉立创 EDA 专业版与 MCP 深度集成
+![USB Type-C 3.3V 电源板原理图](docs/assets/showcase-typec-3v3/schematic.png)
 
-- 内置嘉立创 EDA 专业版面板（`LcedaPanel` / `electron/lceda-pane.mjs`），在应用内即可联动工程视图。
-- 内置 [`packages/lceda-mcp`](packages/lceda-mcp/) 工具服务与 [`skills/lceda-pro`](skills/lceda-pro/) 硬件工程技能，支持 `.eprj3` 工程操作与流程编排。
-- 保留立创商城（LCSC）Key 配置能力，便于器件查料与 BOM 采购核对。
+| PCB 顶层（30×20mm 双层板 1.6mm） | PCB 底层（GND 铺铜与过孔阵列） |
+| --- | --- |
+| ![PCB 顶层](docs/assets/showcase-typec-3v3/pcb-top.png) | ![PCB 底层](docs/assets/showcase-typec-3v3/pcb-bottom.png) |
 
-### 3. 项目验收案例归档
+### 完整项目执行过程一览
 
-- 整个硬件项目完成并经**需求澄清工程师**确认后，归档至侧边栏 **「验收案例」**（数据持久化在本地）。
-- 支持随时查看项目摘要、需求规格、交付物清单与验收结论，一键复制 `.eprj3` 工程路径，并直接带上下文向工程师继续追问设计细节或发起增量修改。
+| 阶段 | 负责角色 | 实际产出与核验结果 |
+| --- | --- | --- |
+| **1. 需求澄清与排期** | 需求澄清工程师（总协调） | 约 28 秒输出《5 行需求确认卡》，识别为 ≤20 颗料小板启动**快车道**，自动补齐 CC1/CC2 下拉与双层板默认工艺并派单下游 |
+| **2. 基础库选型** | 器件选型工程师 | 纯纸面选型（协议层隔离 `lceda-pro` MCP，不碰 `.eprj3`），约 90 秒输出全部 13 颗带真实 LCSC 编号的现货清单，预估器件成本 2–3 元/板 |
+| **3. 原理图与 ERC** | 原理图设计工程师 | 通过内置 `lceda-pro` MCP 在嘉立创 EDA 新建 `usb_typec_3v3_psu.eprj3`，批量放件连线并绑定封装，**ERC 0 错误、0 警告** |
+| **4. PCB 布局布线** | PCB 布局布线工程师 | 30×20mm 圆角板框 + 四角 M2 孔 + `AMS1117` 散热过孔阵列 + 双面 GND 覆铜 + `USB-C 3.3V PSU / 3V3 / GND / PWR` 清晰丝印，**DRC 0 违规、飞线 0** |
+| **5. 制造包导出** | BOM 与采购工程师 | 自动导出 `BOM.csv/.xlsx`（11 项 13 颗料 LCSC 齐套）、`CPL.csv/.xlsx` 贴片坐标与 `Gerber.zip`（15 个制版文件，58.8 KB） |
+| **6. 防呆复审与归档** | 硬件验证与验收工程师 → 需求澄清工程师 | 逐引脚只读复审 5 类致命坑全通过（**P0 缺陷 0 项**），输出《下单前防呆复审结论》《首板防炸板 5 步检查清单》并自动归档至侧栏 **「验收案例」** |
 
-### 4. 多模型引擎与本地扩展
+👉 查看完整 BOM 表、逐项复审证据与 5 步防炸板清单：[完整项目实战报告（`docs/showcase/usb-typec-3v3-psu.md`）](docs/showcase/usb-typec-3v3-psu.md)
 
-- 支持接入本机已登录的 Agent CLI（如 Claude Code、Codex）以及外部模型供应商与自定义 API Key。
-- 保留本地沙箱、本地浏览器控制、自定义 MCP 服务器、附件处理、定时任务与本地 TTS 语音播报。
-- 默认全中文界面，支持在设置中实时切换语言而无需重启。
+---
 
-## 系统架构
+## 下载程序（开箱即用）
+
+前往 **[GitHub Releases 最新版本](https://github.com/chengximin84-cpu/Rapid-Engineering/releases/latest)** 下载 Windows 桌面端程序：
+
+| 安装包 | 说明 | 适用人群 |
+| --- | --- | --- |
+| **`Rapid-Engineering-0.1.202-setup.exe`** | Windows x64 一键安装版（自动创建桌面与开始菜单快捷方式） | 推荐大多数用户 |
+| **`Rapid-Engineering-0.1.202-x64.zip`** | Windows x64 免安装绿色便携版（解压运行 `极速工程.exe`） | 喜欢免安装/便携使用 |
+
+> 提示：由于开源安装包暂未购买商业代码签名证书，Windows Defender SmartScreen 首次运行时可能会提示「Windows 已保护你的电脑」，点击 **「更多信息」→「仍要运行」** 即可。
+
+---
+
+## 快速上手使用步骤
+
+### 第 1 步：安装并配置「嘉立创 EDA 专业版」客户端（必装）
+
+1. 前往 [嘉立创 EDA 专业版官网](https://lceda.cn/page/download) 下载并安装桌面端专业版（推荐 **V4.1.128 及以上**，需自带 `lceda-pro` CLI 命令并加入系统 `PATH`）。
+2. 打开嘉立创 EDA 专业版，在设置中将工程模式切换为 **`HALF_OFFLINE`（半离线本地工程模式）** 并重启客户端。
+3. 在终端执行 `lceda-pro doctor` 确认返回 `"connected": true`（若命令未在 PATH 中，可把嘉立创安装目录加入系统环境变量 `PATH`）。
+
+### 第 2 步：启动「极速工程」并配置 AI 模型
+
+1. 启动桌面端 **极速工程**，首次打开会自动初始化 6 位中文硬件工程师与内置 `lceda-pro` MCP 服务。
+2. 点击左下角 **「设置」→「AI」**：
+   - 若本机已安装并登录 **Antigravity / Qoder CLI / Claude Code / Codex / OpenCode / Gemini CLI** 等代理 CLI，系统会自动识别；
+   - 或直接填入任意外部模型供应商的 API Key（OpenAI 兼容接口 / DeepSeek / Anthropic / Gemini / MiniMax / Mistral / Groq 等）。
+3. **推荐模型档位搭配（又快又稳）**：
+   - `需求澄清 / 器件选型 / BOM / 验证验收`：选默认或中低推理档（响应快、单轮 15–45 秒）；
+   - `原理图设计 / PCB 布局布线`：选高推理/强代码模型（保证 `lceda_invoke` 坐标与布线准确）。
+
+### 第 3 步：打开右侧「嘉立创 EDA」停靠面板
+
+- 点击左侧栏 **「嘉立创EDA」**，本机嘉立创专业版窗口会自动无缝停靠到右侧面板内；
+- 可拖动面板左侧分隔条自由调整宽度；打开「设置」或弹窗时会自动临时隐藏，再次点击左侧「嘉立创EDA」关闭时会自动缩小到任务栏（不关工程、不丢未保存改动）。
+
+### 第 4 步：向「需求澄清工程师」发一句话许愿
+
+- 选中顶部带皇冠标志的 **「需求澄清工程师」**，直接输入你想做的板子（例如：`做一块 Type-C 5V 转 3.3V 小电源板，30×20mm，带保险丝、电源灯和 2P 排针`）。
+- 工程师团队会自动接力完成：选型 → 实时在右侧嘉立创窗口画原理图与 PCB → 跑 ERC/DRC 清零 → 导出 BOM/CPL/Gerber → 防呆复审并归档到侧栏 **「验收案例」**。
+- 当 AI 正在操作工程时，面板顶部会亮起黄色提示条并提供 **「暂停 AI / 接管」** 按钮，随时可暂停并直接在右侧原生窗口手动修改。
+
+### 第 5 步：前往嘉立创打样 / SMT 下单
+
+- 在「验收案例」或工程输出目录找到生成的 `.eprj3` 及 `export/` 下的 `Gerber.zip`、`BOM.xlsx`、`CPL.xlsx`；
+- 核对无误后上传至嘉立创下单助手完成打样与贴片下单（软件绝不会替用户自动下单）。
+
+---
+
+## 目前适配的程序与环境
+
+### 1. 操作系统与 EDA 客户端适配
+
+| 组件 | 当前适配状态 | 版本与说明 |
+| --- | --- | --- |
+| **Windows 10 / 11 (x64)** | ✅ **主力完整适配** | 完整支持 Win32 S2 所有者窗口停靠、Per-Monitor-V2 高分屏 DPI 对齐、溢出裁切、任务栏收起/恢复与一键安装包 |
+| **macOS / Linux (x64)** | ⚠️ **源码运行可用** | 本地多 Agent 聊天、MCP 工具调用、`.eprj3` 工程编排可用；右侧面板暂不支持原生窗口停靠（可独立打开嘉立创客户端并排使用） |
+| **嘉立创 EDA 专业版客户端** | ✅ **已完整适配** | 实测通过 **V4.1.128**（桌面版专业版 + `lceda-pro` CLI + `HALF_OFFLINE` 半离线模式）；不支持网页在线版 |
+| **内置 `lceda-pro` MCP 服务** | ✅ **开箱自动注册** | 内置 [`packages/lceda-mcp`](packages/lceda-mcp/) 10 个工程工具 + [`skills/lceda-pro`](skills/lceda-pro/) 官方 `cli-for-ai.md` 规范与批处理范式 |
+
+### 2. 已适配的 AI Agent CLI 与模型供应商
+
+| 类型 | 已适配程序 / 供应商 |
+| --- | --- |
+| **本机 Agent CLI（ACP / SDK 驱动）** | **Google Antigravity**、**Qoder CLI** (`qodercli --acp`)、**Claude Code** (`claude`)、**OpenAI Codex** (`codex`)、**Gemini CLI**、**OpenCode**、**Qwen Code**、**Kimi CLI**、**DeepSeek Agent**、**Cline**、**GitHub Copilot CLI**、**Kiro**、**Devin**、**Droid**、**Hermes**、**MiniMax Code**、**Mistral Vibe**、**Custom ACP** |
+| **外部模型 API 供应商** | **OpenAI 兼容接口（任意自定义 Base URL + Key）**、**Anthropic**、**Google Gemini**、**Grok**、**Mistral**、**MiniMax**、**Groq**、**Cerebras**、**Meta**、**Muse Code** 等 |
+| **内置硬件 6 角色工具权限分工** | `需求澄清工程师`、`器件选型工程师` 默认 `mcpServers: []`（只做高速规划与基础库选型）；`原理图 / PCB / BOM / 验证` 4 位工程师默认挂载 `lceda-pro` MCP 执行工程操作 |
+
+---
+
+## 系统架构与目录结构
 
 ```mermaid
 flowchart LR
     subgraph Desktop ["Electron 桌面端 (electron/)"]
-        UI["React + Vite 界面 (127.0.0.1:5199)"]
-        EDA["嘉立创 EDA 专业版内嵌面板"]
+        UI["React 19 渲染界面 (127.0.0.1:5199)"]
+        DOCK["Win32 S2 原生窗口停靠 (lceda-window.mjs)"]
     end
     subgraph Server ["本地 Harness 服务 (127.0.0.1:8799)"]
-        API["HTTP API & WebSocket/SSE"]
-        REG["模型驱动注册表 (server/drivers/)"]
+        API["HTTP API & SSE"]
+        REG["多模型驱动注册表 (server/drivers/)"]
         PRESET["硬件 6 角色预设与验收案例存储"]
     end
-    subgraph Tools ["本地工具与模型"]
-        LLM["本地 CLI / 外部模型 API"]
-        MCP["lceda-mcp & 自定义 MCP"]
-        FS["本地数据目录 & .eprj3 工程"]
+    subgraph LocalEDA ["本机嘉立创 EDA 专业版"]
+        CLI["lceda-pro CLI & 内置 lceda-mcp"]
+        CLIENT["嘉立创 EDA 桌面客户端 (HALF_OFFLINE)"]
+        EPRJ[".eprj3 工程 & Gerber/BOM/CPL"]
     end
     UI <--> API
-    EDA <--> Desktop
+    DOCK <--> CLIENT
     API --> REG
     API --> PRESET
-    REG --> LLM
-    REG --> MCP
-    PRESET --> FS
-    MCP --> FS
+    REG --> CLI
+    CLI <--> CLIENT
+    CLIENT <--> EPRJ
 ```
 
-### 目录结构
-
 | 目录 | 说明 |
-|---|---|
-| `src/` | React 19 + Tailwind CSS 渲染层、全中文语言包（`src/locales/zh.json`）、验收案例与 EDA 面板组件 |
-| `server/` | 本地 HTTP/WebSocket 服务、模型驱动、硬件预设（`server/hardware-presets.ts`）、验收案例存储与路由 |
-| `electron/` | Electron 主进程、预加载桥接、启动界面（`startup-screen.mjs`）与嘉立创 EDA 面板集成（`lceda-pane.mjs`） |
-| `packages/lceda-mcp/` | 面向嘉立创 EDA 专业版的本地 MCP Server |
-| `skills/lceda-pro/` | 硬件工程 `.eprj3` 交付技能与规范 |
-| `shared/` | 前后端共享契约与类型定义 |
-| `docs/` | 预设说明、验证流程与工程设计文档 |
+| --- | --- |
+| `src/` | React 19 + Tailwind CSS 全中文界面（`src/locales/zh.json`）、`LcedaPanel` 停靠面板与「验收案例」交互 |
+| `server/` | 本地 HTTP/SSE 服务、多引擎驱动、`server/hardware-presets.ts` 6 角色配置与内置 `lceda-pro` MCP 引导 |
+| `electron/` | Electron 主进程、`electron/lceda-window.mjs` Win32 S2 停靠控制器、启动屏与托盘 |
+| `packages/lceda-mcp/` | 面向嘉立创 EDA 专业版的 10 工具本地 MCP Server |
+| `skills/lceda-pro/` | 嘉立创 EDA `cli-for-ai.md` 执行规范与高效批处理技能 |
+| `docs/` | [实战案例报告](docs/showcase/usb-typec-3v3-psu.md)、[原生停靠面板文档](docs/lceda-client-panel.md)、[角色预设说明](docs/presets.md) |
 
-## 快速开始
+---
+
+## 从源码构建与打包（开发者）
 
 ### 环境要求
 
-- **操作系统**：Windows 10/11（主力验证平台）、macOS 或 Linux x64
-- **Node.js**：24+
-- **包管理器**：pnpm（可通过 `corepack pnpm` 直接使用）
-- **模型引擎**：至少配置一个可用的外部模型供应商 API Key，或本机已登录的 Agent CLI
+- Windows 10/11 x64（或 macOS / Linux x64）、**Node.js 24+**、**pnpm**（`corepack pnpm`）
 
-### 从源码启动
+### 开发模式运行
 
 ```bash
 git clone https://github.com/chengximin84-cpu/Rapid-Engineering.git
 cd Rapid-Engineering
 corepack pnpm install
-```
 
-分别启动本地服务、前端开发服务器与 Electron 桌面端：
-
-```bash
-# 终端 1：启动本地 Harness 服务（http://127.0.0.1:8799）
+# 终端 1：启动本地服务（http://127.0.0.1:8799）
 corepack pnpm dev:server
 
-# 终端 2：启动前端 Vite 服务（http://127.0.0.1:5199）
+# 终端 2：启动前端 Vite（http://127.0.0.1:5199）
 corepack pnpm dev
 
 # 终端 3：启动 Electron 桌面应用
 corepack pnpm exec electron .
 ```
 
-> 提示：如需使用隔离数据目录进行体验或测试（不读写本机默认数据目录），启动 `dev:server` 前可设置环境变量 `OMB_DATA_DIR=<临时目录路径>`。
-
-### 常用开发与校验命令
+### 打包 Windows 安装包与便携版
 
 ```bash
-corepack pnpm typecheck            # 前端 + 服务端 + 协议类型检查
-corepack pnpm build                # 类型检查与前端生产构建
-corepack pnpm check:electron       # Electron 主进程与模块语法检查
-corepack pnpm exec vitest run src  # 前端单元测试
-node --test electron/startup-tray.node-test.mjs  # 启动界面与托盘单测
+corepack pnpm package:win
+# 产物输出到 release/ 目录：
+#   release/Rapid-Engineering-0.1.202-setup.exe
+#   release/Rapid-Engineering-0.1.202-x64.zip
 ```
+
+### 常用校验命令
+
+```bash
+corepack pnpm typecheck                         # 前端 + 服务端 + 协议类型检查
+corepack pnpm check:electron                    # Electron 主进程语法检查
+node --test electron/lceda-window.node-test.mjs # 原生停靠控制器单测
+corepack pnpm exec vitest run server/presets.test.ts src/components/LcedaPanel.test.ts
+```
+
+---
 
 ## 开源协议与致谢
 
 本项目采用 [Apache License 2.0](LICENSE) 开源发布。
 
-**极速工程（Rapid-Engineering）** 基于开源项目 [OpenMausBot](https://github.com/milind-soni/OpenMausBot)（Apache License 2.0）进行深度裁剪与硬件工程化重构：移除了云端账号/团队/订阅/中继/语音通话模块，专注于纯本地多 Agent 硬件工程协同与嘉立创 EDA 专业版 `.eprj3` 交付闭环。
+**极速工程（Rapid-Engineering）** 基于开源项目 [OpenMausBot](https://github.com/milind-soni/OpenMausBot)（Apache License 2.0）进行深度裁剪与硬件工程化重构：移除云端账号、团队云、订阅付费、远程中继、语音通话与自动更新等非本地依赖，专注于纯本地多 Agent 硬件工程协同与嘉立创 EDA 专业版 `.eprj3` 交付闭环。
 
 上游及所有第三方开源组件的版权与许可声明完整保留于 [NOTICE](NOTICE) 与 [LICENSING.md](LICENSING.md)。
