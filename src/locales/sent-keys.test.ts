@@ -26,7 +26,7 @@ function sources(dir: string): Array<{ file: string; code: string }> {
 /** The prefixes of the codes the app translates from what the server and main send, and of main's own words. */
 const SENT = /^(?:serverError|chat\.notice|routines\.server|activity\.tool|activity\.app|brief|server|native|teamMove)\.[A-Za-z0-9.]*[A-Za-z0-9]$/;
 /** A file's name, such as "server.log", is no key. */
-const FILE = /\.(?:json|jsonl|ndjson|log|md|txt)$/;
+const FILE = /\.(?:json|jsonl|ndjson|log|md|txt|mjs|cjs|js|ts)$/;
 
 describe("keys sent to the app or read by main", () => {
   it("are all in the English catalog", () => {

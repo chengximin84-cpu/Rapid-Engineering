@@ -88,7 +88,7 @@ import { appFrameNavigationAllowed } from "./app-frame-guard.mjs";
 import { writeClipboardText } from "./clipboard-write.mjs";
 import { createSecureCredentialState } from "./secure-credential-state.mjs";
 import { isKnownSkin, skinChrome } from "./skin-overlay.cjs";
-import { createLcedaPane } from "./lceda-pane.mjs";
+import { createLcedaWindowController } from "./lceda-window.mjs";
 import { installCredentialStoreIpc, readSecureCredentials } from "./secure-credentials.mjs";
 import capabilitiesModule from "./capabilities.cjs";
 import { extensionIds } from "./extension-grants.mjs";
@@ -238,9 +238,25 @@ const browserPanes = createBrowserPanes({
   log: (line) => slog(line),
 });
 
-const lcedaPane = createLcedaPane({
-  owner: () => (mainWindow && !mainWindow.isDestroyed() ? mainWindow : null),
-  shell,
+function lcedaPanelToScreenRect(win, panelBounds) {
+  const content = win.getContentBounds();
+  const dipRect = {
+    x: Math.round(content.x + panelBounds.x),
+    y: Math.round(content.y + panelBounds.y),
+    width: Math.max(120, Math.round(panelBounds.width)),
+    height: Math.max(120, Math.round(panelBounds.height)),
+  };
+  return typeof screen.dipToScreenRect === "function" ? screen.dipToScreenRect(win, dipRect) : dipRect;
+}
+
+const lcedaWindow = createLcedaWindowController({
+  ownerWindow: () => (mainWindow && !mainWindow.isDestroyed() ? mainWindow : null),
+  toScreenRect: lcedaPanelToScreenRect,
+  onState: (next) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send("lceda-window:state-changed", next);
+    }
+  },
 });
 
 const windowStateFile = createWindowStateFile({
@@ -951,11 +967,22 @@ function createWindow({ deferNavigation = false } = {}) {
   windowStateFile.install(win);
   applyUnreadBadge(win);
   if (restored.maximized && !startupScreen) win.maximize();
+  const syncLcedaOnMainMove = () => {
+    if (mainWindow === win && !win.isDestroyed()) void lcedaWindow.syncMainWindow();
+  };
+  for (const evt of ["move", "moved", "resize", "maximize", "unmaximize", "minimize", "restore", "enter-full-screen", "leave-full-screen", "show", "hide"]) {
+    win.on(evt, syncLcedaOnMainMove);
+  }
+  const warmupLceda = setTimeout(() => {
+    if (!desktopShutdownStarted) lcedaWindow.warmup();
+  }, 400);
+  warmupLceda.unref?.();
   win.once("closed", () => {
+    clearTimeout(warmupLceda);
     if (mainWindow === win) {
       mainWindow = null;
       browserPanes.windowClosed(win);
-      lcedaPane.close();
+      lcedaWindow.setActive(false);
     }
   });
 
@@ -1318,17 +1345,39 @@ ipcMain.handle("browser-cookies:import", localOnly("browser-cookies:import", (ev
   return browserPanes.importCookies(input);
 }));
 
-ipcMain.handle("lceda-pane:show", localOnly("lceda-pane:show", (event, input) => {
-  if (!mainWindow || event.sender !== mainWindow.webContents) throw new Error("The JLCEDA pane belongs to the main app window");
-  return lcedaPane.show(input);
-}));
-ipcMain.handle("lceda-pane:hide", localOnly("lceda-pane:hide", (event) => {
+ipcMain.handle("lceda-window:dock", localOnly("lceda-window:dock", (event, input) => {
   fromAppWindow(event, mainWindow);
-  return lcedaPane.hide();
+  return lcedaWindow.dock(input ?? {});
 }));
-ipcMain.handle("lceda-pane:reload", localOnly("lceda-pane:reload", (event) => {
+ipcMain.handle("lceda-window:undock", localOnly("lceda-window:undock", (event, input) => {
   fromAppWindow(event, mainWindow);
-  return lcedaPane.reload();
+  return lcedaWindow.undock({ minimize: input?.minimize === true });
+}));
+ipcMain.handle("lceda-window:bounds", localOnly("lceda-window:bounds", (event, input) => {
+  fromAppWindow(event, mainWindow);
+  return lcedaWindow.follow(input?.bounds ?? null);
+}));
+ipcMain.handle("lceda-window:state", localOnly("lceda-window:state", (event) => {
+  fromAppWindow(event, mainWindow);
+  return lcedaWindow.state();
+}));
+ipcMain.handle("lceda-window:set-active", localOnly("lceda-window:set-active", (event, active) => {
+  fromAppWindow(event, mainWindow);
+  lcedaWindow.setActive(active === true);
+  return { active: active === true };
+}));
+ipcMain.handle("lceda-window:activate", localOnly("lceda-window:activate", (event) => {
+  fromAppWindow(event, mainWindow);
+  return lcedaWindow.activate();
+}));
+ipcMain.handle("lceda-window:reveal", localOnly("lceda-window:reveal", (event, rawPath) => {
+  fromAppWindow(event, mainWindow);
+  const current = lcedaWindow.currentState();
+  const target = typeof rawPath === "string" && rawPath.trim()
+    ? rawPath.trim()
+    : current.path || current.files?.main || current.files?.dir || "";
+  if (!target) return false;
+  return revealInFolder(target, { reveal: (resolved) => shell.showItemInFolder(resolved) });
 }));
 
 ipcMain.handle("perm:status", (event) => ({
@@ -1787,12 +1836,15 @@ process.once("SIGTERM", requestSignalQuit);
 app.on("before-quit", (e) => {
   talk.close();
   browserPanes.closeAll();
-  lcedaPane.close();
   desktopShutdownStarted = true;
   startupScreen?.dispose();
   if (cuaCleanedUp) return;
   e.preventDefault();
   const stoppingServer = serverSupervisor.shutdown();
+  const restoringLceda = Promise.race([
+    lcedaWindow.dispose().catch(() => {}),
+    new Promise((resolve) => setTimeout(resolve, 2_000).unref()),
+  ]);
   routineWake.stop();
   alwaysOnHome.stop();
   if (nativeActions.appleSpeech || nativeActions.windowsSpeech) stopSpeech();
@@ -1801,6 +1853,7 @@ app.on("before-quit", (e) => {
     new Promise((resolve) => setTimeout(resolve, CUA_STOP_TIMEOUT_MS).unref()),
   ]);
   const cleanup = Promise.all([
+    restoringLceda,
     ownedHelperCleanup,
     stoppingServer.then((stopped) => {
       if (!stopped) slog("server child did not stop before desktop exit; retaining the data-directory lease");

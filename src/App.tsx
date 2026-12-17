@@ -417,7 +417,7 @@ function Shell() {
           )}
         </main>
       )}
-      {!remoteClient && lcedaOpen && <LcedaPanel />}
+      {!remoteClient && lcedaOpen && <LcedaPanel overlayOpen={paletteOpen || drawerOpen} />}
       {settingsOpen && bot && (
         <BotSettingsDialog key="settings" bot={bot} overlay={((inspectorOpen || computerOpen || (notificationFeed && notificationsOpen)) && !twoSidePanelsFit) || botPanelFloats(sidePanels, sidebarAndBotPanelFit)} />
       )}

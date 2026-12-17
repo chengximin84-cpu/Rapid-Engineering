@@ -255,11 +255,20 @@ const bridge = {
     show: (input) => ipcRenderer.invoke("browser-pane:show", input),
     hold: (input) => ipcRenderer.invoke("browser-pane:hold", input),
   },
-  // This computer's page only: the JLCEDA Pro editor as a native view beside the chat.
-  lcedaPane: {
-    show: (input) => ipcRenderer.invoke("lceda-pane:show", input),
-    hide: () => ipcRenderer.invoke("lceda-pane:hide"),
-    reload: () => ipcRenderer.invoke("lceda-pane:reload"),
+  // This computer's page only: native S2 owner-window docking bridge for local JLCEDA Pro desktop client.
+  lcedaWindow: {
+    dock: (input) => ipcRenderer.invoke("lceda-window:dock", input ?? {}),
+    undock: (options) => ipcRenderer.invoke("lceda-window:undock", { minimize: options?.minimize === true }),
+    bounds: (bounds) => ipcRenderer.invoke("lceda-window:bounds", { bounds }),
+    state: () => ipcRenderer.invoke("lceda-window:state"),
+    setActive: (active) => ipcRenderer.invoke("lceda-window:set-active", active === true),
+    onState: (cb) => {
+      const handler = (_event, state) => cb(state);
+      ipcRenderer.on("lceda-window:state-changed", handler);
+      return () => ipcRenderer.removeListener("lceda-window:state-changed", handler);
+    },
+    activate: () => ipcRenderer.invoke("lceda-window:activate"),
+    revealProject: (targetPath) => ipcRenderer.invoke("lceda-window:reveal", typeof targetPath === "string" ? targetPath : ""),
   },
   // This computer's page only: a site's sign-in from the person's own browsers into a bot's, which they start themselves.
   browserCookies: {

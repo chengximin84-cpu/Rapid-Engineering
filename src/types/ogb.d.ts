@@ -22,6 +22,39 @@ declare global {
 /** The package.json version, inlined by Vite's define at build time. */
 const __APP_VERSION__: string;
 
+  interface LcedaWindowItem {
+    hwnd: string;
+    title: string;
+    className: string;
+    sessionId: string | null;
+  }
+  interface LcedaDockedSession {
+    sessionId: string;
+    title: string;
+    path: string;
+    origin: "cli" | "user";
+    headless: boolean;
+    hwnd: string | null;
+  }
+  interface LcedaWindowState {
+    supported: boolean;
+    connected: boolean;
+    mode: string | null;
+    bridgeVersion: string | null;
+    docked: boolean;
+    dockMethod: "s2" | "s1" | null;
+    hwnd: string | null;
+    sessionId: string | null;
+    title: string;
+    path: string;
+    origin: "cli" | "user" | null;
+    files: { main: string; dir: string; mtime: number; size: number } | null;
+    windows: LcedaWindowItem[];
+    sessions: LcedaDockedSession[];
+    updatedAt: number;
+    error: { code: string; message: string } | null;
+  }
+
   type DesktopSharedFolder = import("../../electron/computer-sharing.mjs").SharedFolder;
   type DesktopComputerSharing = import("../../electron/computer-sharing.mjs").SharingState;
   type DesktopLendingActivity = import("../../electron/computer-sharing.mjs").LendingActivityEntry;
@@ -285,11 +318,16 @@ const __APP_VERSION__: string;
          * held tab. Every hold ends when the window closes. */
         hold(input: { botId: string; threadId: string | null; held: boolean }): Promise<{ held: boolean }>;
       };
-      /** The JLCEDA Pro editor as a native view over its panel. The page reports the panel's bounds; main owns the view. */
-      lcedaPane?: {
-        show(input: { bounds: DesktopWorkspaceBounds | null; visible: boolean }): Promise<{ shown: boolean; bounds?: DesktopWorkspaceBounds }>;
-        hide(): Promise<{ shown: boolean }>;
-        reload(): Promise<{ reloaded: boolean }>;
+      /** Native S2 owner-window docking bridge for the local JLCEDA Pro desktop client. */
+      lcedaWindow?: {
+        dock(input: { bounds?: DesktopWorkspaceBounds | null; sessionId?: string | null; hwnd?: string | null }): Promise<LcedaWindowState>;
+        undock(options?: { minimize?: boolean }): Promise<LcedaWindowState>;
+        bounds(bounds: DesktopWorkspaceBounds | null): Promise<{ ok: boolean; docked: boolean }>;
+        state(): Promise<LcedaWindowState>;
+        setActive(active: boolean): Promise<{ active: boolean }>;
+        onState(cb: (state: LcedaWindowState) => void): () => void;
+        activate(): Promise<{ ok: boolean; error: string | null }>;
+        revealProject(targetPath?: string): Promise<boolean>;
       };
       /** A site's sign-in from the person's own browsers into a bot's browser, which the person starts. Counts and a
        * reason code come back, never a cookie. `offer` says whether a site can be imported for a bot (Google never). */

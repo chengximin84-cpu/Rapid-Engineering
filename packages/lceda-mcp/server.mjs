@@ -44,12 +44,12 @@ const TOOLS = [
   },
   {
     name: 'lceda_open',
-    description: '用 lceda-pro 打开一个工程文件或目录。headless=true 时不弹出窗口，供脚本会话使用。',
+    description: '用 lceda-pro 打开一个工程文件或目录。默认保持可见窗口（headless=false），便于右侧原生停靠面板实时展示并允许用户随时接手编辑。',
     inputSchema: {
       type: 'object',
       properties: {
         path: { type: 'string', description: '工程文件或目录路径，允许 Windows 反斜杠。' },
-        headless: { type: 'boolean', description: '是否无界面打开。默认 false。' },
+        headless: { type: 'boolean', description: '是否无界面打开。默认 false（与面板停靠联用时请保持 false）。' },
       },
       additionalProperties: false,
     },
