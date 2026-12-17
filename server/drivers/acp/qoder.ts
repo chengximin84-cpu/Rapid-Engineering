@@ -81,6 +81,8 @@ const SUPPORT: AcpSupport = {
   resolveModelsOnCreate: false,
   selectModel: { configId: "model", agentDefault: AGENT_DEFAULT.id },
   modelVariants: true,
+  // Cold-starting qodercli --acp + session/load takes 10-28 s on Windows; keep idle processes warm when memory allows.
+  coldStartCost: "expensive",
   // `qodercli-login` only reuses a terminal login, and session/new already does that by itself (see header).
   pickAuthMethod: () => null,
   authFailure: "continue",

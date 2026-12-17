@@ -45,7 +45,7 @@ requirements bot, while still allowing custom bots or role restores from
 **Starting role**. The one-time ledger `hardware-starter-bots.json` guarantees
 that existing installations with user bots are left untouched and that any
 seeded bot a user later renames or deletes is never overwritten or recreated on
-restart.
+restart. Upstream roles (`需求澄清工程师` and `器件选型工程师`) are seeded with `mcpServers: []` so they stay focused on fast requirement freezing and part selection without opening `.eprj3` or placing components, while the 4 downstream roles inherit `lceda-pro` MCP.
 
 ## What a preset holds
 

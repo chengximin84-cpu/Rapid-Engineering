@@ -28,7 +28,7 @@ description: "严格遵循官方 cli-for-ai.md 规范，通过内置 lceda-pro M
 | `lceda_env_check` | `doctor` + `mode query` + `session list` | 确认端点连接状态、版本匹配、半离线模式与当前会话 |
 | `lceda_list_sessions` | `session list` | 列出会话（含 `sessionId`、`origin: user/cli`、路径与标题） |
 | `lceda_activate` | `activate` | 唤起桌面客户端（不关闭任何会话） |
-| `lceda_open` | `open [--path] [--headless]` | 打开工程或目录，获取 `sessionId` |
+| `lceda_open` | `open [--path]` | 打开工程或目录获取 `sessionId`；**默认不要传 `headless: true`**，确保窗口可见以供右侧原生面板停靠 |
 | `lceda_close_session` | `session close --destroy` | 关闭 CLI 创建的会话；`origin: "user"` 会被拒绝 |
 | `lceda_doc_api` | `doc api` | 按关键词或类名/方法名动态查询 `eda.*` API 签名 |
 | `lceda_doc_format` | `doc format` | 动态查询 `.eprj3` 设计文件格式规范 |
@@ -63,3 +63,15 @@ description: "严格遵循官方 cli-for-ai.md 规范，通过内置 lceda-pro M
 - `CLI_TIMEOUT`：先调 `lceda_list_sessions` 确认会话是否存活，再决定重试。
 - `USER_SESSION`：不要绕过，请用户自行关闭或换新建 CLI 会话。
 - `FORMAT_INVALID`：把问题列表原样回报用户，不静默删改。
+
+## 六、高效批处理范式（提速与控轮次）
+
+面向硬件小白的「许愿式硬件」需要既稳又快，务必避免把简单小板拖成几十轮零碎调用：
+
+1. **精简查文档（最多 2–4 次）**：只查当前一步实际要用的核心类（例如原理图阶段查 `LIB_Device`、`SCH_SourcePrimitiveComponent`、`SCH_SourcePrimitiveWire`、`SCH_SourceDocument`；PCB 阶段查板框/覆铜/DRC 类），**禁止连续十几次铺开穷举 `lceda_doc_api`**。
+2. **合并批处理脚本（2–3 次 `lceda_invoke` 完成一页）**：
+   - **第 1 批（放件 + 读引脚）**：在一个脚本里按选型表批量检索/放置全部 10–25 颗元件、设好位号/值/LCSC 编号，并直接通过 `getGeometry()` 读回所有引脚坐标返回；
+   - **第 2 批（连线 + 网络标签 + 保存）**：在一个脚本里批量完成导线、电源/地符号、网络标签放置，调用 `waitForPersistReady`；
+   - **第 3 批（一致性 + ERC/DRC 自检）**：调用 `waitForAllDocsConsistent` 并跑 ERC/DRC，有错集中一次修完再复测。
+3. **精简返回值**：每个 `lceda_invoke` 只返回结构化摘要（`{ ok, placed, pins, ercErrors, saved }`），不要把整份巨大原始 JSON 倾倒到上下文里拖慢后续推理。
+4. **复用工程信息**：若上游需求澄清工程师已经与用户确认好工程目录、工程名与交付范围，直接沿用，不要重复向用户二次盘问。

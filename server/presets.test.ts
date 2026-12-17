@@ -431,6 +431,12 @@ describe("built-in hardware engineering presets", () => {
     }
     expect(app.store.bot(chief.id)?.soul).toContain("/api/acceptance-cases");
     expect(app.store.bot(chief.id)?.soul).toContain("验收案例");
+    // Upstream planning & part selection stay isolated from lceda-pro MCP so they never place components.
+    expect(app.store.bot(seeded[0]!.id)?.mcpServers).toEqual([]);
+    expect(app.store.bot(seeded[1]!.id)?.mcpServers).toEqual([]);
+    expect(app.store.bot(seeded[1]!.id)?.soul).toContain("不放置元件");
+    expect(app.store.bot(seeded[2]!.id)?.mcpServers).toBeUndefined();
+    expect(app.store.bot(seeded[3]!.id)?.mcpServers).toBeUndefined();
 
     // Deleting or renaming a seeded bot stays permanent across restarts
     app.store.deleteBot(seeded[4]!.id);
