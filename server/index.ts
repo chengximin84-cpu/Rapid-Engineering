@@ -493,7 +493,7 @@ import { loadBundledSkills, loadUserSkills, mergeSkills, renderSkillInstructions
 import { runSkillsLibraryBootSweep, runSkillsLibraryRollbackSweep } from "./skills-library-migration.ts";
 import { installedPlaybookInstructions } from "./installed-playbooks.ts";
 import type { PackageImportDeps } from "./package-import.ts";
-import { createPresetStore } from "./presets.ts"; import { seedHardwareStarterBots } from "./hardware-presets.ts"; import { ensureBuiltinLcedaMcp } from "./jlc/bootstrap.ts"; import { createShareWiring } from "./host/share.ts";
+import { createPresetStore } from "./presets.ts"; import { seedHardwareStarterBots } from "./hardware-presets.ts"; import { HARDWARE_SPECIALIST_KEYS, hardwareStageGateRefusal } from "./hardware-stage-gate.ts"; import { ensureBuiltinLcedaMcp } from "./jlc/bootstrap.ts"; import { createShareWiring } from "./host/share.ts";
 import { OrgLibrary } from "./org-library.ts";
 import { localComputerAllowed, newBotWorksOn, shouldMountLocalComputer, stickyLocalBlockedByApproval } from "./local-routing.ts";
 import { autoLocalVmAttachable, type ContainerComputerStatus } from "./container-computer.ts";
@@ -13489,6 +13489,21 @@ const handleRequest = async (req: IncomingMessage, res: ServerResponse) => {
             : roomHandoffProblem(target, address) ?? personalReach.handOnProblem(internalSender, addressed, address.threadId, internalCapability.generation);
           if (eligibility) return refuse(403, eligibility);
         }
+        const gateParentId = internalCapability.roomHandoffId ?? internalCapability.generation;
+        const gateChildren = EXTERNAL ? [] : coordinator.children(gateParentId);
+        const isHardwareSpecialistChild = (child: { botId: string }) => {
+          const key = store.bot(child.botId)?.installedPackage?.presetKey;
+          return typeof key === "string" && HARDWARE_SPECIALIST_KEYS.has(key);
+        };
+        const stageGateError = hardwareStageGateRefusal({
+          sender: internalSender,
+          targetBots: targets.map((t) => store.bot(t.botId)),
+          hasCompletedHardwareChildThisGen: gateChildren.some((c) => c.status === "completed" && isHardwareSpecialistChild(c)),
+          hasActiveHardwareChildThisGen: gateChildren.some((c) => (c.status === "queued" || c.status === "running") && isHardwareSpecialistChild(c)),
+          threadMessages: store.messagesFor(internalCapability.threadId),
+          isAnsweringQuestion: Boolean(call.answers),
+        });
+        if (stageGateError) return refuse(409, stageGateError);
         const requestBatchKey = destination ? randomUUID() : undefined, fanOut = targets.length > 1 ? randomUUID() : undefined, handOnFor = CLOUD_TEAM ? teamConnections.handOnFor(internalCapability.threadId, internalCapability.generation) : null;
         const generation = EXTERNAL ? randomUUID() : internalCapability.generation;
         if (EXTERNAL) {

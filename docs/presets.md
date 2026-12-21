@@ -47,6 +47,16 @@ that existing installations with user bots are left untouched and that any
 seeded bot a user later renames or deletes is never overwritten or recreated on
 restart. Upstream roles (`需求澄清工程师` and `器件选型工程师`) are seeded with `mcpServers: []` so they stay focused on fast requirement freezing and part selection without opening `.eprj3` or placing components, while the 4 downstream roles inherit `lceda-pro` MCP.
 
+### 6-Step User Confirmation Stage-Gate (`server/hardware-stage-gate.ts`)
+
+To keep hardware beginners in control of every design milestone, the built-in
+hardware roster enforces a **6-step Stage-Gate** in both the role instructions
+and the server's `coordinate_bots` handler (`server/hardware-stage-gate.ts`):
+
+1. **Step 1 pause**: On the user's first message, `需求澄清工程师` outputs a 5-line confirmation card with safe defaults and pauses for user confirmation before dispatching `器件选型工程师`.
+2. **One specialist per user-confirmed turn**: Each downstream engineer (`器件选型` → `原理图` → `PCB` → `BOM` → `验证与验收`) returns directly to `需求澄清工程师` and is refused if it tries to dispatch another hardware engineer directly. After a specialist completes, `需求澄清工程师` presents a 3-part stage summary (outputs, 2–3 check items, confirmation/revision prompt) and waits for the user before advancing.
+3. **Full-auto escape hatch**: When the user explicitly asks for full-auto execution in their latest message (e.g. `全自动` / `一口气跑完` / `不用每步确认`), `需求澄清工程师` is permitted to chain across stages automatically. Non-hardware user bots are never affected by this gate.
+
 ## What a preset holds
 
 A preset is an allowlist. It can carry only:

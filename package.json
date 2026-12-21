@@ -1,7 +1,7 @@
 {
   "name": "rapid-engineering",
   "private": true,
-  "version": "0.1.202",
+  "version": "0.1.203",
   "description": "极速工程：从一句话需求生成可编辑、可校验、可下单的嘉立创EDA专业版工程。",
   "homepage": "https://github.com/chengximin84-cpu/Rapid-Engineering",
   "repository": {
@@ -63,6 +63,7 @@
     "build:speech": "node electron/build-speech-helper.mjs",
     "build:cua": "node scripts/prepare-cua.mjs",
     "build:cua:win": "node scripts/prepare-cua-win.mjs",
+    "build:lceda-helper": "node scripts/prepare-lceda-helper.mjs",
     "smoke:cua-win": "node scripts/smoke-cua-win-embedded.mjs",
     "smoke:cua-win-lend": "node scripts/smoke-cua-win-lend.mjs",
     "build:android-tools": "node scripts/prepare-android-tools.mjs",
@@ -75,7 +76,7 @@
     "build:updater": "node scripts/bundle-updater.mjs",
     "package:prepare": "pnpm build && pnpm build:server && pnpm build:companion && pnpm build:updater && pnpm build:android-tools && pnpm build:cloudflared && pnpm build:browser && pnpm build:duckdb",
     "package:mac": "pnpm package:prepare && pnpm build:speech && pnpm build:cua && electron-builder --mac --publish never",
-    "package:win": "pnpm package:prepare && pnpm build:cua:win && electron-builder --win --publish never",
+    "package:win": "pnpm package:prepare && pnpm build:cua:win && pnpm build:lceda-helper && electron-builder --win --publish never",
     "package:linux": "pnpm package:prepare && pnpm build:cua:linux && electron-builder --linux --x64 --publish never",
     "package:arch": "pnpm package:prepare && pnpm build:cua:linux && electron-builder --linux pacman --x64 --publish never",
     "package:linux:offline": "pnpm package:prepare && pnpm build:cua:linux:offline && electron-builder --linux --x64 --publish never",
