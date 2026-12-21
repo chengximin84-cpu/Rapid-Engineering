@@ -1,7 +1,8 @@
 import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 
 /**
  * @typedef {Object} SessionInfo
@@ -37,8 +38,69 @@ export class CliError extends Error {
   }
 }
 
+let cachedWindowsBin;
+
+function findInWindowsPath(name) {
+  const rawPath = process.env.PATH || process.env.Path || '';
+  for (const dir of rawPath.split(delimiter)) {
+    const trimmed = dir.trim().replace(/^"|"$/g, '');
+    if (!trimmed) continue;
+    for (const ext of ['.exe', '.cmd', '.bat', '']) {
+      const candidate = join(trimmed, `${name}${ext}`);
+      try {
+        if (existsSync(candidate)) return candidate;
+      } catch {}
+    }
+  }
+  return null;
+}
+
+function probeWindowsInstallPaths() {
+  const dirs = [];
+  const localApp = process.env.LOCALAPPDATA;
+  const progFiles = process.env.ProgramFiles || 'C:\\Program Files';
+  const progFiles86 = process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)';
+  if (localApp) {
+    dirs.push(join(localApp, 'Programs', 'LCEDA-Pro'));
+    dirs.push(join(localApp, 'LCEDA-Pro'));
+    dirs.push(join(localApp, 'Programs', 'JLCEDA-Pro'));
+    dirs.push(join(localApp, 'Programs', 'EasyEDA-Pro'));
+  }
+  for (const base of [progFiles, progFiles86, 'C:\\', 'D:\\', 'D:\\Program Files', 'E:\\']) {
+    dirs.push(join(base, 'LCEDA-Pro'));
+    dirs.push(join(base, 'JLCEDA-Pro'));
+    dirs.push(join(base, 'EasyEDA-Pro'));
+  }
+  const relCandidates = [
+    'lceda-pro.exe',
+    join('cli', 'lceda-pro.exe'),
+    join('resources', 'cli', 'lceda-pro.exe'),
+    'easyeda-pro.exe',
+  ];
+  for (const dir of dirs) {
+    for (const rel of relCandidates) {
+      const candidate = join(dir, rel);
+      try {
+        if (existsSync(candidate)) return candidate;
+      } catch {}
+    }
+  }
+  return null;
+}
+
 export function resolveBin() {
-  return process.env.LCEDA_BIN ?? process.env.EASYEDA_BIN ?? 'lceda-pro';
+  const explicit = process.env.LCEDA_BIN?.trim() || process.env.EASYEDA_BIN?.trim();
+  if (explicit) return explicit;
+  if (process.platform !== 'win32') return 'lceda-pro';
+
+  const onPath = findInWindowsPath('lceda-pro');
+  if (onPath) return onPath;
+
+  if (cachedWindowsBin !== undefined && (cachedWindowsBin === null || existsSync(cachedWindowsBin))) {
+    return cachedWindowsBin || 'lceda-pro';
+  }
+  cachedWindowsBin = probeWindowsInstallPaths();
+  return cachedWindowsBin || 'lceda-pro';
 }
 
 export function toPosix(path) {

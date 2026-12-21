@@ -217,12 +217,12 @@ public static class LcedaWin32Program {
   [DllImport("user32.dll")] private static extern IntPtr SetParent(IntPtr hWndChild, IntPtr hWndNewParent);
   [DllImport("user32.dll")] private static extern bool ScreenToClient(IntPtr hWnd, ref POINT lpPoint);
   [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
-  [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+  [DllImport("user32.dll", SetLastError = true)] private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
   [DllImport("user32.dll")] private static extern bool RedrawWindow(IntPtr hWnd, IntPtr lprcUpdate, IntPtr hrgnUpdate, uint flags);
   [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static extern IntPtr GetWindowLongPtr64(IntPtr hWnd, int nIndex);
-  [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] private static extern IntPtr SetWindowLongPtr64(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
+  [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW", SetLastError = true)] private static extern IntPtr SetWindowLongPtr64(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
   [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] private static extern int GetWindowLong32(IntPtr hWnd, int nIndex);
-  [DllImport("user32.dll", EntryPoint = "SetWindowLongW")] private static extern int SetWindowLong32(IntPtr hWnd, int nIndex, int dwNewLong);
+  [DllImport("user32.dll", EntryPoint = "SetWindowLongW", SetLastError = true)] private static extern int SetWindowLong32(IntPtr hWnd, int nIndex, int dwNewLong);
   [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
   [DllImport("user32.dll")] private static extern bool SetProcessDpiAwarenessContext(IntPtr dpiContext);
   [DllImport("shcore.dll")] private static extern int SetProcessDpiAwareness(int awareness);
@@ -278,6 +278,22 @@ public static class LcedaWin32Program {
     }
   }
 
+  private static bool IsLcedaProcessName(string procName) {
+    if (string.IsNullOrEmpty(procName)) return false;
+    return procName.IndexOf("lceda", StringComparison.OrdinalIgnoreCase) >= 0 ||
+           procName.IndexOf("jlceda", StringComparison.OrdinalIgnoreCase) >= 0 ||
+           procName.IndexOf("jlc-eda", StringComparison.OrdinalIgnoreCase) >= 0 ||
+           procName.IndexOf("easyeda", StringComparison.OrdinalIgnoreCase) >= 0;
+  }
+
+  private static bool IsLcedaWindowTitle(string title) {
+    if (string.IsNullOrEmpty(title)) return false;
+    return title.IndexOf("嘉立创EDA", StringComparison.OrdinalIgnoreCase) >= 0 ||
+           title.IndexOf("嘉立创 EDA", StringComparison.OrdinalIgnoreCase) >= 0 ||
+           title.IndexOf("JLCEDA", StringComparison.OrdinalIgnoreCase) >= 0 ||
+           title.IndexOf("EasyEDA", StringComparison.OrdinalIgnoreCase) >= 0;
+  }
+
   private static List<Dictionary<string, object>> ListClientWindows(long dockedHwnd) {
     var result = new List<Dictionary<string, object>>();
     var pidCache = new Dictionary<uint, string>();
@@ -292,18 +308,6 @@ public static class LcedaWin32Program {
       IntPtr owner = GetWindow(hWnd, GW_OWNER);
       if (owner != IntPtr.Zero && !isTracked) return true;
 
-      uint pid;
-      GetWindowThreadProcessId(hWnd, out pid);
-      string procName;
-      if (!pidCache.TryGetValue(pid, out procName)) {
-        procName = ProcessBaseName(pid);
-        pidCache[pid] = procName;
-      }
-      if (procName.IndexOf("lceda", StringComparison.OrdinalIgnoreCase) < 0 &&
-          procName.IndexOf("easyeda", StringComparison.OrdinalIgnoreCase) < 0) {
-        return true;
-      }
-
       var clsSb = new StringBuilder(256);
       GetClassName(hWnd, clsSb, clsSb.Capacity);
       string cls = clsSb.ToString();
@@ -314,11 +318,36 @@ public static class LcedaWin32Program {
       string title = titleSb.ToString().Trim();
       if (string.IsNullOrEmpty(title) && !isTracked) return true;
 
+      uint pid;
+      GetWindowThreadProcessId(hWnd, out pid);
+      string procName;
+      if (!pidCache.TryGetValue(pid, out procName)) {
+        procName = ProcessBaseName(pid);
+        pidCache[pid] = procName;
+      }
+
+      bool procMatched = IsLcedaProcessName(procName);
+      bool titleMatched = (cls == "Chrome_WidgetWin_1") && IsLcedaWindowTitle(title);
+      if (!procMatched && !titleMatched && !isTracked) return true;
+      // Avoid matching browsers/editors whose page title merely mentions JLCEDA unless the process is unknown (elevated UIPI) or lceda.
+      if (!procMatched && !string.IsNullOrEmpty(procName) && !isTracked) {
+        if (procName.Equals("chrome", StringComparison.OrdinalIgnoreCase) ||
+            procName.Equals("msedge", StringComparison.OrdinalIgnoreCase) ||
+            procName.Equals("firefox", StringComparison.OrdinalIgnoreCase) ||
+            procName.Equals("electron", StringComparison.OrdinalIgnoreCase) ||
+            procName.IndexOf("rapid-engineering", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            procName.IndexOf("极速工程", StringComparison.OrdinalIgnoreCase) >= 0) {
+          return true;
+        }
+      }
+
       RECT rect;
       GetWindowRect(hWnd, out rect);
       int w = rect.Right - rect.Left;
       int h = rect.Bottom - rect.Top;
       if ((w < 120 || h < 80) && !IsIconic(hWnd) && !isTracked) return true;
+
+      bool elevated = string.IsNullOrEmpty(procName) && titleMatched;
 
       result.Add(new Dictionary<string, object> {
         { "hwnd", id.ToString() },
@@ -328,6 +357,7 @@ public static class LcedaWin32Program {
         { "title", title },
         { "visible", visible },
         { "minimized", IsIconic(hWnd) },
+        { "elevated", elevated },
         { "rect", new Dictionary<string, int> { { "x", rect.Left }, { "y", rect.Top }, { "width", w }, { "height", h } } }
       });
       return true;
@@ -406,7 +436,16 @@ public static class LcedaWin32Program {
         SetLongPtr(hWnd, GWL_EXSTYLE, nextExStyle);
         SetCornerPreference(hWnd, DWMWCP_DONOTROUND);
         // Omit SWP_NOZORDER so a previously-behind JLCEDA window surfaces immediately above our owned main window without stealing focus.
-        SetWindowPos(hWnd, IntPtr.Zero, x, y, width, height, SWP_FRAMECHANGED | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        bool moved = SetWindowPos(hWnd, IntPtr.Zero, x, y, width, height, SWP_FRAMECHANGED | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        int moveErr = moved ? 0 : Marshal.GetLastWin32Error();
+        if (!moved && moveErr == 5) {
+          if (wasFresh) Saved.Remove(hwndVal);
+          return new Dictionary<string, object> {
+            { "ok", false },
+            { "code", "ELEVATION_MISMATCH" },
+            { "error", "检测到嘉立创 EDA 正以管理员权限运行，Windows 安全策略禁止普通权限窗口停靠它。请以普通权限重启嘉立创 EDA 后重试。" }
+          };
+        }
         ApplyClipIfOverflow(hWnd, width, height, saved);
         RedrawWindow(hWnd, IntPtr.Zero, IntPtr.Zero, RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_UPDATENOW);
         saved.IsChildMode = false;
@@ -601,17 +640,17 @@ function findCscExecutable() {
   return null;
 }
 
-async function ensureHelperExe(cacheDir) {
-  const exePath = path.join(cacheDir, `rapid-engineering-lceda-win32-${HELPER_EXE_HASH}.exe`);
-  if (fs.existsSync(exePath)) return exePath;
-
+/** Compiles the C# Win32 docking helper into `outExePath` (used at package build time and as dev fallback). */
+export async function compileHelperExe(outExePath) {
   const csc = findCscExecutable();
-  if (!csc) return null;
-
-  await fsp.mkdir(cacheDir, { recursive: true });
+  if (!csc) {
+    throw new Error("未找到系统 .NET Framework 4.x 编译器 (csc.exe)");
+  }
+  const dir = path.dirname(outExePath);
+  await fsp.mkdir(dir, { recursive: true });
   const suffix = `${process.pid}-${Date.now()}`;
-  const csPath = path.join(cacheDir, `lceda-win32-${suffix}.cs`);
-  const tmpExe = path.join(cacheDir, `lceda-win32-${suffix}.exe`);
+  const csPath = path.join(dir, `lceda-win32-${suffix}.cs`);
+  const tmpExe = path.join(dir, `lceda-win32-${suffix}.exe`);
   await fsp.writeFile(csPath, WIN32_HELPER_CS, "utf8");
 
   try {
@@ -619,27 +658,98 @@ async function ensureHelperExe(cacheDir) {
       execFile(
         csc,
         ["/nologo", "/optimize+", "/target:exe", "/r:System.Web.Extensions.dll", `/out:${tmpExe}`, csPath],
-        { windowsHide: true, timeout: 15_000 },
+        { windowsHide: true, timeout: 20_000 },
         (err, _stdout, stderr) => {
-          if (err) reject(new Error(stderr || err.message));
+          if (err) reject(new Error((stderr || err.message || "csc 编译失败").trim()));
           else resolve();
         },
       );
     });
     try {
-      await fsp.rename(tmpExe, exePath);
+      await fsp.rename(tmpExe, outExePath);
     } catch {
-      if (!fs.existsSync(exePath)) await fsp.copyFile(tmpExe, exePath);
+      await fsp.copyFile(tmpExe, outExePath);
     }
-    return fs.existsSync(exePath) ? exePath : tmpExe;
+    return outExePath;
   } finally {
     await fsp.rm(csPath, { force: true }).catch(() => {});
-    if (fs.existsSync(exePath)) await fsp.rm(tmpExe, { force: true }).catch(() => {});
+    if (fs.existsSync(outExePath) && tmpExe !== outExePath) {
+      await fsp.rm(tmpExe, { force: true }).catch(() => {});
+    }
   }
 }
 
-export function resolveLcedaBin(env = process.env) {
-  return env.LCEDA_BIN || env.EASYEDA_BIN || "lceda-pro";
+async function ensureHelperExe(cacheDir) {
+  const exePath = path.join(cacheDir, `rapid-engineering-lceda-win32-${HELPER_EXE_HASH}.exe`);
+  if (fs.existsSync(exePath)) return exePath;
+  return compileHelperExe(exePath);
+}
+
+let cachedAutoBin;
+
+function probeWindowsInstallPaths(env = process.env) {
+  const dirs = [];
+  const localApp = env.LOCALAPPDATA;
+  const progFiles = env.ProgramFiles || "C:\\Program Files";
+  const progFiles86 = env["ProgramFiles(x86)"] || "C:\\Program Files (x86)";
+  if (localApp) {
+    dirs.push(path.join(localApp, "Programs", "LCEDA-Pro"));
+    dirs.push(path.join(localApp, "LCEDA-Pro"));
+    dirs.push(path.join(localApp, "Programs", "JLCEDA-Pro"));
+    dirs.push(path.join(localApp, "Programs", "EasyEDA-Pro"));
+  }
+  for (const base of [progFiles, progFiles86, "C:\\", "D:\\", "D:\\Program Files", "E:\\"]) {
+    dirs.push(path.join(base, "LCEDA-Pro"));
+    dirs.push(path.join(base, "JLCEDA-Pro"));
+    dirs.push(path.join(base, "EasyEDA-Pro"));
+  }
+  const relCandidates = [
+    "lceda-pro.exe",
+    path.join("cli", "lceda-pro.exe"),
+    path.join("resources", "cli", "lceda-pro.exe"),
+    "easyeda-pro.exe",
+  ];
+  for (const dir of dirs) {
+    for (const rel of relCandidates) {
+      const candidate = path.join(dir, rel);
+      try {
+        if (fs.existsSync(candidate)) return candidate;
+      } catch {}
+    }
+  }
+  return null;
+}
+
+function findInPathWindows(name, env = process.env) {
+  const rawPath = env.PATH || env.Path || "";
+  const exts = [".exe", ".cmd", ".bat", ""];
+  for (const dir of rawPath.split(path.delimiter)) {
+    const trimmed = dir.trim().replace(/^"|"$/g, "");
+    if (!trimmed) continue;
+    for (const ext of exts) {
+      const candidate = path.join(trimmed, `${name}${ext}`);
+      try {
+        if (fs.existsSync(candidate)) return candidate;
+      } catch {}
+    }
+  }
+  return null;
+}
+
+export function resolveLcedaBin(env = process.env, { customBin = null, platform = process.platform } = {}) {
+  const explicit = (typeof customBin === "string" ? customBin.trim() : "") || env.LCEDA_BIN?.trim() || env.EASYEDA_BIN?.trim();
+  if (explicit) return explicit;
+  if (platform !== "win32") return "lceda-pro";
+
+  const onPath = findInPathWindows("lceda-pro", env);
+  if (onPath) return onPath;
+
+  if (cachedAutoBin !== undefined && (cachedAutoBin === null || fs.existsSync(cachedAutoBin))) {
+    return cachedAutoBin || "lceda-pro";
+  }
+  const detected = probeWindowsInstallPaths(env);
+  cachedAutoBin = detected;
+  return detected || "lceda-pro";
 }
 
 function tryParseEnvelope(text) {
@@ -817,13 +927,20 @@ export function pickDockTarget({ windows, sessions, preferredSessionId, preferre
   return { window: primaryChrome, session: hwndToSession.get(primaryChrome.hwnd) ?? null };
 }
 
-/** Persistent native .NET Win32 helper compiled once via csc.exe (~40ms boot, ~1-2ms per command, zero PowerShell overhead). */
-export function createWin32WindowHelper({ platform = process.platform, cacheDir = os.tmpdir() } = {}) {
+/** Persistent native .NET Win32 helper: uses precompiled bundled exe in packaged builds (zero runtime %TEMP% compilation). */
+export function createWin32WindowHelper({
+  platform = process.platform,
+  cacheDir = os.tmpdir(),
+  bundledExePath = null,
+} = {}) {
   let child = null;
   let readyPromise = null;
   let seq = 0;
   const pending = new Map();
   let disposed = false;
+  let helperStatus = platform === "win32" ? "starting" : "error";
+  let helperError = platform === "win32" ? null : "原生窗口停靠仅支持 Windows 桌面端";
+  let activeExePath = null;
 
   function failAll(reason) {
     for (const entry of pending.values()) {
@@ -838,29 +955,50 @@ export function createWin32WindowHelper({ platform = process.platform, cacheDir 
     if (disposed) return Promise.resolve(false);
     if (readyPromise) return readyPromise;
 
+    helperStatus = "starting";
     readyPromise = (async () => {
       let exePath = null;
-      try {
-        exePath = await ensureHelperExe(cacheDir);
-      } catch {
-        exePath = null;
+      if (bundledExePath && fs.existsSync(bundledExePath)) {
+        exePath = bundledExePath;
+      } else {
+        try {
+          exePath = await ensureHelperExe(cacheDir);
+        } catch (err) {
+          helperStatus = "error";
+          helperError = `Win32 停靠助手初始化失败：${String(err?.message ?? err)}`;
+          exePath = null;
+        }
       }
       if (!exePath || disposed) {
+        if (!disposed && !helperError) {
+          helperStatus = "error";
+          helperError = "未找到 Win32 停靠助手程序（可能被杀毒软件拦截或缺少 .NET Framework 4.x）";
+        }
         readyPromise = null;
         return false;
       }
+      activeExePath = exePath;
 
       return new Promise((resolve) => {
+        let stderrBuf = "";
         const proc = spawn(exePath, [], { stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
         child = proc;
         let ready = false;
         const bootTimer = setTimeout(() => {
           if (!ready) {
             ready = true;
+            helperStatus = "error";
+            helperError = "Win32 停靠助手启动超时（可能被杀毒软件或安全策略拦截）";
+            try { proc.kill(); } catch {}
+            child = null;
+            readyPromise = null;
             resolve(false);
           }
         }, 5_000);
         bootTimer.unref?.();
+
+        proc.stderr?.setEncoding("utf8");
+        proc.stderr?.on("data", (chunk) => { stderrBuf = (stderrBuf + chunk).slice(-600); });
 
         const rl = createInterface({ input: proc.stdout, crlfDelay: Infinity });
         rl.on("line", (line) => {
@@ -872,6 +1010,8 @@ export function createWin32WindowHelper({ platform = process.platform, cacheDir 
             if (!ready) {
               ready = true;
               clearTimeout(bootTimer);
+              helperStatus = "ready";
+              helperError = null;
               resolve(true);
             }
             return;
@@ -884,17 +1024,29 @@ export function createWin32WindowHelper({ platform = process.platform, cacheDir 
           }
         });
 
-        proc.on("error", () => {
+        proc.on("error", (err) => {
+          const detail = String(err?.message ?? err);
+          helperStatus = "error";
+          helperError = `Win32 停靠助手无法启动（${detail}，请检查杀毒软件是否拦截）`;
           if (!ready) { ready = true; clearTimeout(bootTimer); resolve(false); }
           child = null;
           readyPromise = null;
-          failAll("Win32 窗口助手启动失败");
+          failAll(helperError);
         });
-        proc.on("exit", () => {
-          if (!ready) { ready = true; clearTimeout(bootTimer); resolve(false); }
+        proc.on("exit", (code) => {
+          if (!ready) {
+            ready = true;
+            clearTimeout(bootTimer);
+            helperStatus = "error";
+            helperError = `Win32 停靠助手异常退出（exit ${code ?? "?"}${stderrBuf ? `：${stderrBuf.trim()}` : ""}）`;
+            resolve(false);
+          } else if (!disposed) {
+            helperStatus = "error";
+            helperError = `Win32 停靠助手已退出（exit ${code ?? "?"}）`;
+          }
           child = null;
           readyPromise = null;
-          failAll("Win32 窗口助手已退出");
+          failAll(helperError || "Win32 窗口助手已退出");
         });
       });
     })();
@@ -904,7 +1056,7 @@ export function createWin32WindowHelper({ platform = process.platform, cacheDir 
   async function request(cmd, payload = {}) {
     const started = await ensureStarted();
     if (!started || !child || child.killed) {
-      return { ok: false, error: platform === "win32" ? "Win32 窗口助手不可用" : "原生窗口停靠仅支持 Windows" };
+      return { ok: false, error: helperError || (platform === "win32" ? "Win32 窗口助手不可用" : "原生窗口停靠仅支持 Windows") };
     }
     const id = ++seq;
     return new Promise((resolve) => {
@@ -926,6 +1078,9 @@ export function createWin32WindowHelper({ platform = process.platform, cacheDir 
 
   return {
     supported: platform === "win32",
+    status() {
+      return { status: helperStatus, error: helperError, exePath: activeExePath, bundled: Boolean(bundledExePath && activeExePath === bundledExePath) };
+    },
     warmup() {
       void ensureStarted();
     },
@@ -1003,7 +1158,9 @@ async function statProjectPath(rawPath) {
 export function createLcedaWindowController({
   ownerWindow,
   toScreenRect,
-  helper = createWin32WindowHelper(),
+  bundledExePath = null,
+  customBin = null,
+  helper = createWin32WindowHelper({ bundledExePath }),
   runCli = runLcedaCli,
   onState,
   now = Date.now,
@@ -1019,6 +1176,7 @@ export function createLcedaWindowController({
   let lastPanelBounds = null;
   let preferredSessionId = null;
   let preferredHwnd = null;
+  let customCliBin = typeof customBin === "string" && customBin.trim() ? customBin.trim() : null;
 
   let dockedHwnd = null;
   let dockedSessionId = null;
@@ -1041,6 +1199,14 @@ export function createLcedaWindowController({
   let cliInFlight = null;
   let lastModeCheckedAt = 0;
 
+  function activeCliBin() {
+    return resolveLcedaBin(env, { customBin: customCliBin });
+  }
+
+  function invokeCli(args, opts = {}) {
+    return runCli(args, { bin: activeCliBin(), timeoutMs: CLI_TIMEOUT_MS, ...opts });
+  }
+
   function buildState() {
     const { sessionToHwnd, hwndToSession } = matchWindowsToSessions(windows, sessions);
     const activeWin = dockedHwnd ? windows.find((w) => w.hwnd === dockedHwnd) ?? null : null;
@@ -1050,6 +1216,8 @@ export function createLcedaWindowController({
       sessions.find((s) => !s.headless && s.path) ??
       sessions[0] ??
       null;
+    const hStat = typeof helper.status === "function" ? helper.status() : { status: helper.supported ? "ready" : "error", error: null };
+    const elevationBlocked = lastError?.code === "ELEVATION_MISMATCH" || windows.some((w) => w.elevated === true);
 
     return {
       supported: helper.supported,
@@ -1064,6 +1232,10 @@ export function createLcedaWindowController({
       path: activeSess?.path || files?.main || "",
       origin: activeSess?.origin ?? null,
       files,
+      helperStatus: hStat.status,
+      helperError: hStat.error ?? null,
+      cliBin: activeCliBin(),
+      elevationBlocked,
       windows: windows.map((w) => ({
         hwnd: w.hwnd,
         title: w.title,
@@ -1151,7 +1323,7 @@ export function createLcedaWindowController({
       useChildMode,
     });
     if (!res?.ok) {
-      lastError = { code: "DOCK_FAILED", message: res?.error ?? "停靠窗口失败" };
+      lastError = { code: res?.code ?? "DOCK_FAILED", message: res?.error ?? "停靠窗口失败" };
       emitState();
       return false;
     }
@@ -1197,7 +1369,7 @@ export function createLcedaWindowController({
     cliInFlight = (async () => {
       const prevSessionSig = sessions.map((s) => `${s.sessionId}:${s.origin}:${s.title}`).join("|");
       const needMode = !connected || mode !== "HALF_OFFLINE" || now() - lastModeCheckedAt >= MODE_POLL_MS;
-      const doctorRun = await runCli(["doctor"], { timeoutMs: CLI_TIMEOUT_MS });
+      const doctorRun = await invokeCli(["doctor"]);
       const val = doctorRun?.ok && doctorRun.value && typeof doctorRun.value === "object" ? doctorRun.value : null;
       connected = Boolean(val?.connected);
       bridgeVersion = typeof val?.bridgeVersion === "string" ? val.bridgeVersion : null;
@@ -1209,11 +1381,11 @@ export function createLcedaWindowController({
         sessions = [];
         files = null;
       } else {
-        lastError = null;
+        if (lastError?.code !== "ELEVATION_MISMATCH") lastError = null;
         if (connected) {
           const [modeRun, listRun] = await Promise.all([
-            needMode ? runCli(["mode", "query"], { timeoutMs: CLI_TIMEOUT_MS }) : Promise.resolve(null),
-            runCli(["session", "list"], { timeoutMs: CLI_TIMEOUT_MS }),
+            needMode ? invokeCli(["mode", "query"]) : Promise.resolve(null),
+            invokeCli(["session", "list"]),
           ]);
           if (modeRun?.ok && modeRun.value && typeof modeRun.value === "object") {
             mode = typeof modeRun.value.mode === "string" ? modeRun.value.mode : null;
@@ -1393,13 +1565,23 @@ export function createLcedaWindowController({
     },
     async activate() {
       if (wantDocked) startBurst();
-      const run = await runCli(["activate"], { timeoutMs: CLI_TIMEOUT_MS });
+      const run = await invokeCli(["activate"]);
       void pollCli();
       if (helper.supported) void pollWindows();
       return {
         ok: Boolean(run?.ok),
         error: run?.ok ? null : (run?.error?.message ?? "唤起嘉立创 EDA 客户端失败"),
       };
+    },
+    setCustomBin(nextBin) {
+      customCliBin = typeof nextBin === "string" && nextBin.trim() ? nextBin.trim() : null;
+      lastModeCheckedAt = 0;
+      if (active) {
+        void pollCli();
+        if (helper.supported) void pollWindows();
+      }
+      emitState();
+      return buildState();
     },
     async dispose() {
       disposed = true;

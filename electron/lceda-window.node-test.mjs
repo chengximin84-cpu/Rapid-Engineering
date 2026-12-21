@@ -3,10 +3,12 @@ import test from "node:test";
 
 import {
   createLcedaWindowController,
+  createWin32WindowHelper,
   matchWindowsToSessions,
   nativeHandleToHwnd,
   parseCliEnvelope,
   pickDockTarget,
+  resolveLcedaBin,
 } from "./lceda-window.mjs";
 
 test("nativeHandleToHwnd parses 64-bit and 32-bit little-endian Electron native window handles", () => {
@@ -196,5 +198,65 @@ test("dock waits for an in-flight window poll instead of bailing out with an emp
   assert.equal(res.docked, true);
   assert.equal(res.hwnd, "4001");
   assert.deepEqual(calls, [["dock", "4001"]]);
+  await controller.dispose();
+});
+
+test("resolveLcedaBin prioritizes customBin, LCEDA_BIN, and preserves non-win32 default", () => {
+  assert.equal(
+    resolveLcedaBin({ LCEDA_BIN: "D:\\EDA\\lceda-pro.exe" }, { customBin: "E:\\Custom\\lceda-pro.exe", platform: "win32" }),
+    "E:\\Custom\\lceda-pro.exe",
+  );
+  assert.equal(
+    resolveLcedaBin({ LCEDA_BIN: "D:\\EDA\\lceda-pro.exe" }, { platform: "win32" }),
+    "D:\\EDA\\lceda-pro.exe",
+  );
+  assert.equal(resolveLcedaBin({}, { platform: "darwin" }), "lceda-pro");
+});
+
+test("surfaces UIPI ELEVATION_MISMATCH and supports setCustomBin updates", async () => {
+  let seenBin = null;
+  const fakeHelper = {
+    supported: true,
+    status: () => ({ status: "ready", error: null }),
+    async listClientWindows() {
+      return [{ hwnd: "5001", title: "嘉立创EDA专业版 - demo", className: "Chrome_WidgetWin_1", elevated: true }];
+    },
+    async dock() {
+      return { ok: false, code: "ELEVATION_MISMATCH", error: "检测到嘉立创 EDA 正以管理员权限运行" };
+    },
+    async follow() { return { ok: true }; },
+    async undock() { return { ok: true, restored: false }; },
+    async undockAll() { return { ok: true, restoredCount: 0 }; },
+    dispose() {},
+  };
+  const ownerBuf = Buffer.alloc(8);
+  ownerBuf.writeBigUInt64LE(5555n, 0);
+  const controller = createLcedaWindowController({
+    ownerWindow: () => ({ isDestroyed: () => false, isMinimized: () => false, isVisible: () => true, getNativeWindowHandle: () => ownerBuf }),
+    toScreenRect: (_win, b) => b,
+    helper: fakeHelper,
+    runCli: async (_args, opts) => {
+      seenBin = opts.bin;
+      return { ok: false, error: { code: "CLI_NOT_FOUND", message: "missing" } };
+    },
+    winPollMs: 60_000,
+    cliPollMs: 60_000,
+  });
+
+  const docked = await controller.dock({ bounds: { x: 10, y: 20, width: 700, height: 600 } });
+  assert.equal(docked.docked, false);
+  assert.equal(docked.elevationBlocked, true);
+  assert.equal(docked.error?.code, "ELEVATION_MISMATCH");
+  assert.equal(docked.helperStatus, "ready");
+
+  controller.setCustomBin("D:\\LCEDA-Pro\\lceda-pro.exe");
+  const refreshed = await controller.state();
+  assert.equal(refreshed.cliBin, "D:\\LCEDA-Pro\\lceda-pro.exe");
+  assert.equal(seenBin, "D:\\LCEDA-Pro\\lceda-pro.exe");
+
+  const unsupportedHelper = createWin32WindowHelper({ platform: "linux" });
+  assert.equal(unsupportedHelper.supported, false);
+  assert.equal(unsupportedHelper.status().status, "error");
+
   await controller.dispose();
 });

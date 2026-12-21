@@ -107,6 +107,7 @@ export function LcedaPanel({ overlayOpen = false }: { overlayOpen?: boolean } = 
   const [state, setState] = useState<LcedaWindowState | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [copied, setCopied] = useState(false);
+  const [diagCopied, setDiagCopied] = useState(false);
   const [launching, setLaunching] = useState(false);
 
   const hasCliSession = Boolean(state?.sessions?.some((s) => s.origin === "cli" && !s.headless));
@@ -275,6 +276,52 @@ export function LcedaPanel({ overlayOpen = false }: { overlayOpen?: boolean } = 
     if (!bridge || !projectPath) return;
     void bridge.revealProject(projectPath);
   };
+
+  const handlePickBin = async () => {
+    if (!bridge?.pickBin) return;
+    const res = await bridge.pickBin().catch(() => null);
+    if (res?.state) setState(res.state);
+    if (res?.ok && dockMode === "docked") {
+      const bounds = readElementBounds(hostRef.current);
+      if (bounds) {
+        const { sessionId, hwnd } = parseTarget(selectedTarget);
+        void bridge.dock({ bounds, sessionId, hwnd }).then((next) => setState(next)).catch(() => undefined);
+      }
+    }
+  };
+
+  const handleCopyDiag = async () => {
+    const payload = {
+      platform: window.ogb?.platform ?? "unknown",
+      supported: state?.supported ?? null,
+      docked: state?.docked ?? false,
+      connected: state?.connected ?? false,
+      mode: state?.mode ?? null,
+      bridgeVersion: state?.bridgeVersion ?? null,
+      helperStatus: state?.helperStatus ?? null,
+      helperError: state?.helperError ?? null,
+      elevationBlocked: state?.elevationBlocked ?? false,
+      cliBin: state?.cliBin ?? null,
+      windowCount: state?.windows?.length ?? 0,
+      windows: (state?.windows ?? []).map((w) => ({ className: w.className, title: w.title, elevated: w.elevated === true })),
+      sessionCount: state?.sessions?.length ?? 0,
+      error: state?.error ?? null,
+    };
+    const text = JSON.stringify(payload, null, 2);
+    try {
+      if (window.ogb?.copyText) await window.ogb.copyText(text);
+      else await navigator.clipboard.writeText(text);
+      setDiagCopied(true);
+      window.setTimeout(() => setDiagCopied(false), 1_500);
+    } catch {}
+  };
+
+  const helperStatusLabel =
+    state?.helperStatus === "error"
+      ? t("lceda.panel.diag.helperError")
+      : state?.helperStatus === "starting"
+        ? t("lceda.panel.diag.helperStarting")
+        : t("lceda.panel.diag.helperReady");
 
   const modeMismatch = Boolean(state?.connected && state.mode && state.mode !== "HALF_OFFLINE");
   const statusDotClass = !state?.connected && !state?.docked
@@ -524,7 +571,18 @@ export function LcedaPanel({ overlayOpen = false }: { overlayOpen?: boolean } = 
                   <p className="max-w-xs text-[12px] text-ink-secondary">
                     {t("lceda.panel.waitingWindowHint")}
                   </p>
-                  <div className="flex items-center gap-2 pt-1">
+                  {state?.elevationBlocked && (
+                    <div className="w-full max-w-sm rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-left text-[11px] text-amber-200">
+                      <div className="flex items-center gap-1.5 font-medium text-amber-300">
+                        <AlertTriangle size={13} className="shrink-0" />
+                        <span>{t("lceda.panel.diag.elevationTitle")}</span>
+                      </div>
+                      <p className="mt-1 leading-relaxed text-amber-200/90">
+                        {t("lceda.panel.diag.elevationHint")}
+                      </p>
+                    </div>
+                  )}
+                  <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                     <button
                       type="button"
                       onClick={() => void handleLaunchOrFocus()}
@@ -540,7 +598,60 @@ export function LcedaPanel({ overlayOpen = false }: { overlayOpen?: boolean } = 
                     >
                       {t("lceda.panel.reload")}
                     </button>
+                    {bridge?.pickBin && (
+                      <button
+                        type="button"
+                        onClick={() => void handlePickBin()}
+                        className="rounded-lg border border-hairline/50 px-3 py-1.5 text-[12px] text-ink-secondary hover:bg-raised hover:text-ink"
+                      >
+                        {t("lceda.panel.pickBin")}
+                      </button>
+                    )}
                   </div>
+                  {state && (
+                    <div className="mt-2 w-full max-w-sm rounded-lg border border-hairline/40 bg-raised/30 p-3 text-left text-[11px]">
+                      <div className="mb-1.5 flex items-center justify-between gap-2">
+                        <span className="font-medium text-ink">{t("lceda.panel.diag.title")}</span>
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyDiag()}
+                          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-ink-secondary hover:bg-raised hover:text-ink"
+                        >
+                          {diagCopied ? <Check size={10} className="text-emerald-400" /> : <Copy size={10} />}
+                          {diagCopied ? t("lceda.panel.diagCopied") : t("lceda.panel.copyDiag")}
+                        </button>
+                      </div>
+                      <dl className="space-y-1 text-ink-secondary">
+                        <div className="flex items-center justify-between gap-2">
+                          <dt>{t("lceda.panel.diag.helper")}</dt>
+                          <dd className={state.helperStatus === "error" ? "font-medium text-red-400" : "text-ink"}>
+                            {helperStatusLabel}
+                          </dd>
+                        </div>
+                        {state.helperError && (
+                          <div className="break-all rounded bg-red-500/10 px-2 py-1 font-mono text-[10px] text-red-300">
+                            {state.helperError}
+                          </div>
+                        )}
+                        <div className="flex items-center justify-between gap-2">
+                          <dt>{t("lceda.panel.diag.windows")}</dt>
+                          <dd className="font-mono text-ink">{state.windows.length}</dd>
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <dt>{t("lceda.panel.status.connection")}</dt>
+                          <dd className="text-ink">
+                            {state.connected ? t("lceda.panel.connected") : t("lceda.panel.disconnected")}
+                          </dd>
+                        </div>
+                        <div className="flex flex-col gap-0.5 pt-0.5">
+                          <dt>{t("lceda.panel.diag.cli")}</dt>
+                          <dd title={state.cliBin || "lceda-pro"} className="truncate font-mono text-[10px] text-ink">
+                            {state.cliBin || "lceda-pro"}
+                          </dd>
+                        </div>
+                      </dl>
+                    </div>
+                  )}
                 </div>
               )
             ) : (

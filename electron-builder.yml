@@ -183,6 +183,9 @@ win:
       to: cua-driver-background.exe
     - from: dist-native/cua-win32-x64/cua-sdk
       to: cua-sdk
+    # Precompiled Win32 JLCEDA window docking helper so packaged installs never invoke csc.exe into %TEMP%.
+    - from: dist-native/lceda-helper/lceda-win32-helper.exe
+      to: lceda-win32-helper.exe
   # No signing config yet (would go under win.signtoolOptions or
   # win.azureSignOptions — eb 26 nests it, there is no top-level
   # win.certificateFile). The installer is unsigned, so SmartScreen shows

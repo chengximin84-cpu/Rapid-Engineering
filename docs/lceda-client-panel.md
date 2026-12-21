@@ -7,8 +7,11 @@
 
 ## 核心原理（S2 所有者窗口）
 
-1. 主进程通过 `lceda-pro session list` 获取活动会话（`sessionId`、`title`、`path`、`origin`），同时每 500ms 通过 Win32 `EnumWindows` 枚举 `lceda-pro` 进程可见顶层窗口（通常为 `Chrome_WidgetWin_1`）。
-2. 建立所有者关系（而非 `SetParent`）：
+1. 主进程通过 `lceda-pro session list` 获取活动会话（`sessionId`、`title`、`path`、`origin`），同时每 500ms 通过随安装包预编译分发的 `resources/lceda-win32-helper.exe`（构建期由 `scripts/prepare-lceda-helper.mjs` 编译，运行时不再向 `%TEMP%` 动态编译 `.exe`，规避杀毒软件拦截与缺少 `csc.exe`）执行 Win32 `EnumWindows` 双通道识别（匹配 `lceda`/`jlceda`/`easyeda` 进程名或 `Chrome_WidgetWin_1` 标题含 `嘉立创EDA`/`JLCEDA`/`EasyEDA` 且排除浏览器与本应用）。
+2. 自动探测与权限诊断：
+   - `lceda-pro.exe` 自动探测顺序：用户手动选择的路径（保存在 `<userData>/lceda-bin.json`）→ `LCEDA_BIN` / `EASYEDA_BIN` → 系统 `PATH` → Windows 常见安装目录（`%LOCALAPPDATA%\Programs\LCEDA-Pro`、`C:\Program Files\LCEDA-Pro`、`D:\LCEDA-Pro` 等），同时同步给内置 `lceda-pro` MCP。
+   - 若嘉立创 EDA 以管理员权限运行导致 Windows UIPI 拒绝跨权限 `SetWindowPos`（`ERROR_ACCESS_DENIED = 5`），面板立即给出明确中文提示并引导以普通权限重启客户端；未停靠时展示紧凑「停靠诊断信息」卡片（助手状态、已识别窗口数、CLI 路径与一键「选择 lceda-pro.exe」「复制诊断信息」）。
+3. 建立所有者关系（而非 `SetParent`）：
    - `SetWindowLongPtrW(hwnd, GWLP_HWNDPARENT, mainHwnd)`：主窗口最小化时同步最小化，z-order 跟随主窗口，焦点与输入完全正常。
    - `GWL_STYLE` 去除 `WS_CAPTION | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU`。
    - `GWL_EXSTYLE` 添加 `WS_EX_TOOLWINDOW` 并移除 `WS_EX_APPWINDOW`，隐藏多余任务栏图标。

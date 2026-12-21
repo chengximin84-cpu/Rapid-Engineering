@@ -269,6 +269,7 @@ const bridge = {
     },
     activate: () => ipcRenderer.invoke("lceda-window:activate"),
     revealProject: (targetPath) => ipcRenderer.invoke("lceda-window:reveal", typeof targetPath === "string" ? targetPath : ""),
+    pickBin: () => ipcRenderer.invoke("lceda-window:pick-bin"),
   },
   // This computer's page only: a site's sign-in from the person's own browsers into a bot's, which they start themselves.
   browserCookies: {

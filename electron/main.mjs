@@ -249,9 +249,39 @@ function lcedaPanelToScreenRect(win, panelBounds) {
   return typeof screen.dipToScreenRect === "function" ? screen.dipToScreenRect(win, dipRect) : dipRect;
 }
 
+function lcedaBinConfigFile() {
+  return path.join(app.getPath("userData"), "lceda-bin.json");
+}
+
+function readSavedLcedaBin() {
+  try {
+    const raw = fs.readFileSync(lcedaBinConfigFile(), "utf8");
+    const parsed = JSON.parse(raw);
+    if (typeof parsed?.bin === "string" && parsed.bin.trim() && fs.existsSync(parsed.bin.trim())) {
+      return parsed.bin.trim();
+    }
+  } catch {}
+  return null;
+}
+
+function writeSavedLcedaBin(binPath) {
+  try {
+    const file = lcedaBinConfigFile();
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify({ bin: binPath || null }, null, 2), "utf8");
+  } catch (err) {
+    slog(`lceda-bin save failed: ${err?.message ?? err}`);
+  }
+}
+
+const lcedaBundledHelperPath = app.isPackaged
+  ? path.join(process.resourcesPath, "lceda-win32-helper.exe")
+  : path.join(__dirname, "..", "dist-native", "lceda-helper", "lceda-win32-helper.exe");
+
 const lcedaWindow = createLcedaWindowController({
   ownerWindow: () => (mainWindow && !mainWindow.isDestroyed() ? mainWindow : null),
   toScreenRect: lcedaPanelToScreenRect,
+  bundledExePath: lcedaBundledHelperPath,
   onState: (next) => {
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send("lceda-window:state-changed", next);
@@ -510,6 +540,7 @@ async function startServerOn(port, dataDir = runningDataDir ?? desktopDataDir())
     OMB_EXTENSION_IDS: extensionIds(process.env, app.isPackaged),
     OMB_DESKTOP_LAUNCH_ID: desktopLaunchId,
     ...(nativeText.prefs.analytics() === false ? { OMB_USAGE_DATA_OPTED_OUT: "1" } : {}),
+    ...(readSavedLcedaBin() ? { LCEDA_BIN: readSavedLcedaBin() } : {}),
     OMB_STATIC_DIR: path.join(process.resourcesPath, "ui"),
     OMB_RESOURCES_PATH: process.resourcesPath,
     OMB_SKILLS_DIR: path.join(process.resourcesPath, "skills"),
@@ -1379,6 +1410,25 @@ ipcMain.handle("lceda-window:reveal", localOnly("lceda-window:reveal", (event, r
   if (!target) return false;
   return revealInFolder(target, { reveal: (resolved) => shell.showItemInFolder(resolved) });
 }));
+ipcMain.handle("lceda-window:pick-bin", localOnly("lceda-window:pick-bin", async (event) => {
+  fromAppWindow(event, mainWindow);
+  const res = await dialog.showOpenDialog(mainWindow ?? undefined, {
+    title: "选择嘉立创 EDA 专业版可执行文件 (lceda-pro.exe)",
+    properties: ["openFile"],
+    filters: process.platform === "win32"
+      ? [{ name: "嘉立创 EDA 可执行文件", extensions: ["exe"] }]
+      : undefined,
+  });
+  if (res.canceled || !res.filePaths?.[0]) {
+    return { ok: false, bin: null, state: lcedaWindow.currentState() };
+  }
+  const picked = res.filePaths[0];
+  writeSavedLcedaBin(picked);
+  process.env.LCEDA_BIN = picked;
+  lcedaWindow.setCustomBin(picked);
+  const state = await lcedaWindow.state();
+  return { ok: true, bin: picked, state };
+}));
 
 ipcMain.handle("perm:status", (event) => ({
   mic: nativeActions.appleMediaPermissions
@@ -1640,6 +1690,11 @@ app.whenReady().then(async () => {
   });
 
   const bootDataDir = desktopDataDir();
+  const savedLcedaBin = readSavedLcedaBin();
+  if (savedLcedaBin) {
+    process.env.LCEDA_BIN = savedLcedaBin;
+    lcedaWindow.setCustomBin(savedLcedaBin);
+  }
   if (app.isPackaged) {
     try {
       launchRecord.begin("lease");

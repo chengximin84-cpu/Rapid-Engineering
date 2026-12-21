@@ -27,6 +27,7 @@ const __APP_VERSION__: string;
     title: string;
     className: string;
     sessionId: string | null;
+    elevated?: boolean;
   }
   interface LcedaDockedSession {
     sessionId: string;
@@ -49,6 +50,10 @@ const __APP_VERSION__: string;
     path: string;
     origin: "cli" | "user" | null;
     files: { main: string; dir: string; mtime: number; size: number } | null;
+    helperStatus?: "ready" | "starting" | "error";
+    helperError?: string | null;
+    cliBin?: string;
+    elevationBlocked?: boolean;
     windows: LcedaWindowItem[];
     sessions: LcedaDockedSession[];
     updatedAt: number;
@@ -328,6 +333,7 @@ const __APP_VERSION__: string;
         onState(cb: (state: LcedaWindowState) => void): () => void;
         activate(): Promise<{ ok: boolean; error: string | null }>;
         revealProject(targetPath?: string): Promise<boolean>;
+        pickBin?(): Promise<{ ok: boolean; bin: string | null; state: LcedaWindowState }>;
       };
       /** A site's sign-in from the person's own browsers into a bot's browser, which the person starts. Counts and a
        * reason code come back, never a cookie. `offer` says whether a site can be imported for a bot (Google never). */
