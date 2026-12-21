@@ -7,6 +7,7 @@ import {
 } from "@/lib/app-links";
 import { productName } from "@/lib/brand";
 import { t } from "@/lib/i18n";
+import { useAppUpdate } from "@/lib/use-app-update";
 import { useOtherServerName } from "@/lib/other-server";
 
 /** The app's own version first; `server` (useOtherServerName: set only when the app's window shows another server) adds a
@@ -25,6 +26,8 @@ export function aboutVersionLines({ app, bundle, platform, server }: {
 export function AboutDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const server = useOtherServerName(open);
+  const update = useAppUpdate();
+  const updateBridge = typeof window !== "undefined" ? window.ogb?.appUpdate : undefined;
 
   useEffect(() => {
     if (!open) return;
@@ -63,6 +66,58 @@ export function AboutDialog({ open, onClose }: { open: boolean; onClose: () => v
         <p className="mt-3 text-[13px] leading-relaxed text-ink-secondary">
           {t("about.tagline", { app: APP_NAME })}
         </p>
+        {updateBridge && update?.supported && (
+          <div className="mt-4 space-y-2 rounded-xl border border-hairline/40 bg-raised/40 p-3 text-[12px]">
+            <div className="text-ink-secondary">
+              {update.status === "checking" && t("appUpdate.status.checking")}
+              {update.status === "up-to-date" && t("appUpdate.status.upToDate")}
+              {update.status === "available" && t("appUpdate.status.available", { version: `v${(update.latestVersion ?? "").replace(/^v/i, "")}` })}
+              {update.status === "portable-available" && t("appUpdate.status.portableAvailable", { version: `v${(update.latestVersion ?? "").replace(/^v/i, "")}` })}
+              {update.status === "downloading" && t("appUpdate.status.downloading", { percent: String(Math.round(update.progress?.percent ?? 0)) })}
+              {update.status === "downloaded" && t("appUpdate.status.downloaded", { version: `v${(update.latestVersion ?? "").replace(/^v/i, "")}` })}
+              {update.status === "error" && (update.error?.message || t("appUpdate.status.error"))}
+              {update.status === "idle" && t("appUpdate.status.idle")}
+            </div>
+            <div className="flex items-center justify-center gap-2">
+              {update.status === "available" && (
+                <button
+                  type="button"
+                  onClick={() => void updateBridge.download()}
+                  className="rounded-lg bg-accent px-3 py-1 text-[12px] font-medium text-white hover:brightness-110"
+                >
+                  {t("appUpdate.action.download")}
+                </button>
+              )}
+              {update.status === "portable-available" && (
+                <button
+                  type="button"
+                  onClick={() => void updateBridge.openRelease()}
+                  className="rounded-lg bg-accent px-3 py-1 text-[12px] font-medium text-white hover:brightness-110"
+                >
+                  {t("appUpdate.action.openDownload")}
+                </button>
+              )}
+              {update.status === "downloaded" && (
+                <button
+                  type="button"
+                  onClick={() => void updateBridge.install()}
+                  className="rounded-lg bg-accent px-3 py-1 text-[12px] font-medium text-white hover:brightness-110"
+                >
+                  {t("appUpdate.action.restartInstall")}
+                </button>
+              )}
+              {(update.status === "idle" || update.status === "up-to-date" || update.status === "error") && (
+                <button
+                  type="button"
+                  onClick={() => void updateBridge.check()}
+                  className="rounded-lg border border-hairline/50 px-3 py-1 text-[12px] text-ink hover:bg-raised"
+                >
+                  {t("appUpdate.action.check")}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
         <button
           ref={closeRef}
           type="button"

@@ -22,6 +22,25 @@ declare global {
 /** The package.json version, inlined by Vite's define at build time. */
 const __APP_VERSION__: string;
 
+  interface AppUpdateProgress {
+    percent: number;
+    transferred: number;
+    total: number;
+    bytesPerSecond: number;
+  }
+  interface AppUpdateState {
+    supported: boolean;
+    mode: "installed" | "portable" | "dev";
+    currentVersion: string;
+    status: "idle" | "checking" | "available" | "portable-available" | "up-to-date" | "downloading" | "downloaded" | "installing" | "error";
+    latestVersion: string | null;
+    releaseNotes: string | null;
+    releaseUrl: string;
+    progress: AppUpdateProgress | null;
+    lastCheckedAt: number | null;
+    error: { code: string; message: string } | null;
+    prefs: { autoCheck: boolean; autoDownload: boolean };
+  }
   interface LcedaWindowItem {
     hwnd: string;
     title: string;
@@ -334,6 +353,16 @@ const __APP_VERSION__: string;
         activate(): Promise<{ ok: boolean; error: string | null }>;
         revealProject(targetPath?: string): Promise<boolean>;
         pickBin?(): Promise<{ ok: boolean; bin: string | null; state: LcedaWindowState }>;
+      };
+      /** Desktop app auto-update controller (GitHub Releases + .blockmap differential). */
+      appUpdate?: {
+        state(): Promise<AppUpdateState>;
+        check(): Promise<AppUpdateState>;
+        download(): Promise<AppUpdateState>;
+        install(): Promise<{ ok: boolean; state: AppUpdateState }>;
+        setPrefs(patch: { autoCheck?: boolean; autoDownload?: boolean }): Promise<AppUpdateState>;
+        openRelease(): Promise<{ ok: boolean; url: string }>;
+        onState(cb: (state: AppUpdateState) => void): () => void;
       };
       /** A site's sign-in from the person's own browsers into a bot's browser, which the person starts. Counts and a
        * reason code come back, never a cookie. `offer` says whether a site can be imported for a bot (Google never). */

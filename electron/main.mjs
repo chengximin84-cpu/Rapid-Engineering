@@ -89,6 +89,7 @@ import { writeClipboardText } from "./clipboard-write.mjs";
 import { createSecureCredentialState } from "./secure-credential-state.mjs";
 import { isKnownSkin, skinChrome } from "./skin-overlay.cjs";
 import { createLcedaWindowController } from "./lceda-window.mjs";
+import { createAppUpdaterController } from "./app-updater.mjs";
 import { installCredentialStoreIpc, readSecureCredentials } from "./secure-credentials.mjs";
 import capabilitiesModule from "./capabilities.cjs";
 import { extensionIds } from "./extension-grants.mjs";
@@ -154,6 +155,41 @@ let secureCredentialState = null;
 let desktopDataDirLease = null;
 let runningDataDir = null;
 let desktopShutdownStarted = false;
+let appUpdater = null;
+
+function ensureAppUpdater() {
+  if (appUpdater) return appUpdater;
+  appUpdater = createAppUpdaterController({
+    currentVersion: app.getVersion(),
+    packaged: app.isPackaged,
+    platform: process.platform,
+    execPath: process.execPath,
+    prefsFile: path.join(app.getPath("userData"), "app-update-prefs.json"),
+    beforeInstall: async () => {
+      desktopShutdownStarted = true;
+      talk.close();
+      browserPanes.closeAll();
+      startupScreen?.dispose();
+      routineWake.stop();
+      alwaysOnHome.stop();
+      if (nativeActions.appleSpeech || nativeActions.windowsSpeech) stopSpeech();
+      await Promise.all([
+        Promise.race([lcedaWindow.dispose().catch(() => {}), new Promise((r) => setTimeout(r, 2_000).unref())]),
+        Promise.race([stopCua().catch(() => {}), new Promise((r) => setTimeout(r, 2_000).unref())]),
+        serverSupervisor.shutdown().catch(() => {}),
+      ]);
+      cuaCleanedUp = true;
+    },
+    openExternal: (url) => shell.openExternal(url),
+    onState: (next) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send("app-update:state-changed", next);
+      }
+    },
+    log: (line) => slog(line),
+  });
+  return appUpdater;
+}
 let appPermissions = null;
 let openWindowForLink = null;
 let logStream = null;
@@ -1430,6 +1466,31 @@ ipcMain.handle("lceda-window:pick-bin", localOnly("lceda-window:pick-bin", async
   return { ok: true, bin: picked, state };
 }));
 
+ipcMain.handle("app-update:state", localOnly("app-update:state", (event) => {
+  fromAppWindow(event, mainWindow);
+  return ensureAppUpdater().state();
+}));
+ipcMain.handle("app-update:check", localOnly("app-update:check", (event) => {
+  fromAppWindow(event, mainWindow);
+  return ensureAppUpdater().checkForUpdates({ manual: true });
+}));
+ipcMain.handle("app-update:download", localOnly("app-update:download", (event) => {
+  fromAppWindow(event, mainWindow);
+  return ensureAppUpdater().downloadUpdate();
+}));
+ipcMain.handle("app-update:install", localOnly("app-update:install", (event) => {
+  fromAppWindow(event, mainWindow);
+  return ensureAppUpdater().installUpdate();
+}));
+ipcMain.handle("app-update:set-prefs", localOnly("app-update:set-prefs", (event, patch) => {
+  fromAppWindow(event, mainWindow);
+  return ensureAppUpdater().setPrefs(patch && typeof patch === "object" ? patch : {});
+}));
+ipcMain.handle("app-update:open-release", localOnly("app-update:open-release", (event) => {
+  fromAppWindow(event, mainWindow);
+  return ensureAppUpdater().openRelease();
+}));
+
 ipcMain.handle("perm:status", (event) => ({
   mic: nativeActions.appleMediaPermissions
     ? systemPreferences.getMediaAccessStatus?.("microphone") ?? "unknown"
@@ -1859,6 +1920,7 @@ app.whenReady().then(async () => {
   alwaysOnHome.start(powerMonitor);
   if (!hiddenStart) createWindow();
   refreshApplicationMenu();
+  ensureAppUpdater().start();
 
   openWindowForLink = () => {
     if (!mainWindow || mainWindow.isDestroyed()) createWindow();
@@ -1889,6 +1951,7 @@ process.once("SIGINT", requestSignalQuit);
 process.once("SIGTERM", requestSignalQuit);
 
 app.on("before-quit", (e) => {
+  appUpdater?.dispose();
   talk.close();
   browserPanes.closeAll();
   desktopShutdownStarted = true;

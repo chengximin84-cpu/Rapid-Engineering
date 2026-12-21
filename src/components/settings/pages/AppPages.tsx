@@ -4,6 +4,7 @@ import { HELP_CENTER_URL, desktopAppVersion, openExternalLink } from "@/lib/app-
 import { t } from "@/lib/i18n";
 import { useStoreDispatch } from "@/state/store-select";
 import { AboutDialog } from "../../AboutDialog";
+import { AppUpdateRows } from "../../AppUpdateSection";
 import { DailyCheckinRow, OffTheGridRow, UsageDataRow } from "../../PrivacyRows";
 import { ChatTextSizeRow, ChatWidthRow, FontRow, SidebarToolsLayoutRow, UsageIndicatorRow } from "../../AppearanceSelectRows";
 import {
@@ -36,7 +37,7 @@ export function AppPage() {
     {ctx.desktop && (
       <SettingsGroup label={t("settings.updates.title")} block="version">
         <SettingsRows>
-          <SettingRow title={appVersionLine} subtitle={t("settings.updates.fromPackage")}>{null}</SettingRow>
+          <AppUpdateRows fallbackVersionLine={appVersionLine} />
         </SettingsRows>
       </SettingsGroup>
     )}

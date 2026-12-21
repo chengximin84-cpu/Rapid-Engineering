@@ -5,6 +5,7 @@ import { t } from "@/lib/i18n";
 import type { SidebarDensity } from "@/lib/sidebar-preferences";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 
+import { AppUpdateNotice } from "./AppUpdateNotice";
 import { SidebarFooterNav, useAutomationsNeedYou } from "./SidebarFooterNav";
 import { StorageNotice } from "./StorageNotice";
 import { SidebarProfileMenu, useSimpleAccount, type ArchivedBots } from "./SidebarProfileMenu";
@@ -33,6 +34,7 @@ function SimpleSidebarFooter({ archived }: { archived?: ArchivedBots }) {
   const account = useSimpleAccount(archived);
   return (
     <div data-sidebar-footer="simple" className="px-4 pb-4 pt-2">
+      <AppUpdateNotice className="mb-1.5 px-1" />
       <StorageNotice className="mb-2 px-1" />
       <div className="flex items-center gap-2 not-first:mt-2">
         <SidebarProfileMenu simple={account} />
@@ -87,6 +89,7 @@ export function SidebarFooter({ density, simple = false, archived, toolsCollapse
         </>
       ) : (
         <>
+          <AppUpdateNotice className="mb-1.5 px-2" />
           <StorageNotice className="px-2" />
           <div className="flex items-center gap-1 not-first:mt-3">
             <div className="min-w-0 flex-1">

@@ -6,7 +6,13 @@ protocols:
   - name: 极速工程 package install
     schemes: [openmausbot]
 
-# No publish feed: this is a local build and never checks a remote release for updates.
+# GitHub Releases feed for desktop auto-update (latest.yml + .blockmap differential updates).
+# Builds still pass `--publish never`; scripts/publish-release.mjs uploads the verified assets explicitly.
+publish:
+  - provider: github
+    owner: chengximin84-cpu
+    repo: Rapid-Engineering
+    releaseType: release
 
 directories:
   buildResources: build

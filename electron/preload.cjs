@@ -271,6 +271,23 @@ const bridge = {
     revealProject: (targetPath) => ipcRenderer.invoke("lceda-window:reveal", typeof targetPath === "string" ? targetPath : ""),
     pickBin: () => ipcRenderer.invoke("lceda-window:pick-bin"),
   },
+  // This computer's page only: desktop app auto-update over GitHub Releases (notify-first + .blockmap differential).
+  appUpdate: {
+    state: () => ipcRenderer.invoke("app-update:state"),
+    check: () => ipcRenderer.invoke("app-update:check"),
+    download: () => ipcRenderer.invoke("app-update:download"),
+    install: () => ipcRenderer.invoke("app-update:install"),
+    setPrefs: (patch) => ipcRenderer.invoke("app-update:set-prefs", {
+      ...(typeof patch?.autoCheck === "boolean" ? { autoCheck: patch.autoCheck } : {}),
+      ...(typeof patch?.autoDownload === "boolean" ? { autoDownload: patch.autoDownload } : {}),
+    }),
+    openRelease: () => ipcRenderer.invoke("app-update:open-release"),
+    onState: (cb) => {
+      const handler = (_event, state) => cb(state);
+      ipcRenderer.on("app-update:state-changed", handler);
+      return () => ipcRenderer.removeListener("app-update:state-changed", handler);
+    },
+  },
   // This computer's page only: a site's sign-in from the person's own browsers into a bot's, which they start themselves.
   browserCookies: {
     sources: () => ipcRenderer.invoke("browser-cookies:sources"),
